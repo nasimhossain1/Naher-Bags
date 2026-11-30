@@ -7,10 +7,13 @@ import {
   UserRound,
   Heart,
   X,
+  LogOut,
 } from 'lucide-react'
 import { Link, useNavigate } from 'react-router-dom'
+import toast from 'react-hot-toast'
 
 import { useCart } from '../context/CartContext'
+import { useAuth } from '../context/AuthContext'
 
 function Navbar() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
@@ -19,6 +22,7 @@ function Navbar() {
 
   const navigate = useNavigate()
   const { cartCount } = useCart()
+  const { user, logout, loading } = useAuth()
 
   const navLinks = [
     { name: 'Home', path: '/' },
@@ -38,22 +42,23 @@ function Navbar() {
     }
   }
 
+  const handleLogout = async () => {
+    await logout()
+    navigate('/')
+  }
+
   return (
     <header className="sticky top-0 z-50 bg-white shadow-sm">
       <div className="container-width">
         <div className="flex h-20 items-center justify-between gap-4">
 
-          {/* Mobile Menu Button */}
+          {/* Mobile Menu */}
           <button
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
             className="text-brand-black md:hidden"
             aria-label="Toggle menu"
           >
-            {mobileMenuOpen ? (
-              <X size={25} />
-            ) : (
-              <Menu size={25} />
-            )}
+            {mobileMenuOpen ? <X size={25} /> : <Menu size={25} />}
           </button>
 
           {/* Logo */}
@@ -92,17 +97,37 @@ function Navbar() {
             </button>
 
             {/* Account */}
-            <button
-              onClick={() => navigate('/login')}
-              className="hidden text-brand-black transition hover:text-brand-gold sm:block"
-              aria-label="Account"
-            >
-              <UserRound size={21} />
-            </button>
+            {!loading && (
+              user ? (
+                <div className="hidden items-center gap-2 sm:flex">
+                  <span className="max-w-24 truncate text-xs font-medium text-brand-black">
+                    {user.displayName || user.email?.split('@')[0]}
+                  </span>
+
+                  <button
+                    onClick={handleLogout}
+                    className="text-brand-black transition hover:text-brand-gold"
+                    aria-label="Logout"
+                    title="Logout"
+                  >
+                    <LogOut size={21} />
+                  </button>
+                </div>
+              ) : (
+                <button
+                  onClick={() => navigate('/login')}
+                  className="hidden text-brand-black transition hover:text-brand-gold sm:block"
+                  aria-label="Account"
+                  title="Login"
+                >
+                  <UserRound size={21} />
+                </button>
+              )
+            )}
 
             {/* Wishlist */}
             <button
-              onClick={() => toastWishlist()}
+              onClick={() => toast('Wishlist feature coming soon!')}
               className="hidden text-brand-black transition hover:text-brand-gold sm:block"
               aria-label="Wishlist"
             >
@@ -165,17 +190,31 @@ function Navbar() {
                 {link.name}
               </Link>
             ))}
+
+            {!loading && (
+              user ? (
+                <button
+                  onClick={handleLogout}
+                  className="flex w-full items-center gap-2 px-2 py-3 text-sm font-medium text-red-600"
+                >
+                  <LogOut size={18} />
+                  Logout
+                </button>
+              ) : (
+                <Link
+                  to="/login"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="block px-2 py-3 text-sm font-medium text-brand-gold"
+                >
+                  Login / Register
+                </Link>
+              )
+            )}
           </nav>
         )}
       </div>
     </header>
   )
-}
-
-function toastWishlist() {
-  import('react-hot-toast').then(({ default: toast }) => {
-    toast('Wishlist feature coming soon!')
-  })
 }
 
 export default Navbar
