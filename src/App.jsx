@@ -22,6 +22,7 @@ import Register from './pages/Register'
 import Login from './pages/Login'
 import ForgotPassword from './pages/ForgotPassword'
 import Dashboard from './pages/Dashboard'
+import TrackOrder from './pages/TrackOrder'
 
 function Home() {
   return (
@@ -92,6 +93,8 @@ function App() {
         <Route path="cart" element={<Cart />} />
         <Route path="checkout" element={<Checkout />} />
         <Route path="order-success" element={<OrderSuccess />} />
+
+        <Route path="track-order" element={<TrackOrder />} />
 
         <Route path="register" element={<Register />} />
         <Route path="login" element={<Login />} />

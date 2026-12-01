@@ -5,6 +5,7 @@ import {
   Phone,
   MapPin,
 } from 'lucide-react'
+import { Link } from 'react-router-dom'
 
 function Footer() {
   return (
@@ -57,10 +58,35 @@ function Footer() {
           </h3>
 
           <ul className="space-y-4 text-sm text-gray-400">
-            <li><a href="/" className="transition hover:text-brand-gold">Home</a></li>
-            <li><a href="/shop" className="transition hover:text-brand-gold">Shop</a></li>
-            <li><a href="/about" className="transition hover:text-brand-gold">About Us</a></li>
-            <li><a href="/contact" className="transition hover:text-brand-gold">Contact</a></li>
+            <li>
+              <Link to="/" className="transition hover:text-brand-gold">
+                Home
+              </Link>
+            </li>
+
+            <li>
+              <Link to="/shop" className="transition hover:text-brand-gold">
+                Shop
+              </Link>
+            </li>
+
+            <li>
+              <Link to="/about" className="transition hover:text-brand-gold">
+                About Us
+              </Link>
+            </li>
+
+            <li>
+              <Link to="/contact" className="transition hover:text-brand-gold">
+                Contact
+              </Link>
+            </li>
+
+            <li>
+              <Link to="/track-order" className="transition hover:text-brand-gold">
+                Track Order
+              </Link>
+            </li>
           </ul>
         </div>
 
@@ -71,10 +97,35 @@ function Footer() {
           </h3>
 
           <ul className="space-y-4 text-sm text-gray-400">
-            <li><a href="/shipping-policy" className="transition hover:text-brand-gold">Shipping Policy</a></li>
-            <li><a href="/return-policy" className="transition hover:text-brand-gold">Return Policy</a></li>
-            <li><a href="/privacy-policy" className="transition hover:text-brand-gold">Privacy Policy</a></li>
-            <li><a href="/terms" className="transition hover:text-brand-gold">Terms & Conditions</a></li>
+            <li>
+              <Link to="/shipping-policy" className="transition hover:text-brand-gold">
+                Shipping Policy
+              </Link>
+            </li>
+
+            <li>
+              <Link to="/return-policy" className="transition hover:text-brand-gold">
+                Return Policy
+              </Link>
+            </li>
+
+            <li>
+              <Link to="/privacy-policy" className="transition hover:text-brand-gold">
+                Privacy Policy
+              </Link>
+            </li>
+
+            <li>
+              <Link to="/terms" className="transition hover:text-brand-gold">
+                Terms & Conditions
+              </Link>
+            </li>
+
+            <li>
+              <Link to="/track-order" className="transition hover:text-brand-gold">
+                Track Your Order
+              </Link>
+            </li>
           </ul>
         </div>
 

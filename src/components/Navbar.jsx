@@ -28,6 +28,7 @@ function Navbar() {
     { name: 'Home', path: '/' },
     { name: 'Shop', path: '/shop' },
     { name: 'Categories', path: '/shop' },
+    { name: 'Track Order', path: '/track-order' },
     { name: 'About', path: '/about' },
     { name: 'Contact', path: '/contact' },
   ]
@@ -45,6 +46,7 @@ function Navbar() {
   const handleLogout = async () => {
     await logout()
     navigate('/')
+    setMobileMenuOpen(false)
   }
 
   return (
@@ -72,7 +74,7 @@ function Navbar() {
           </Link>
 
           {/* Desktop Navigation */}
-          <nav className="hidden items-center gap-8 md:flex">
+          <nav className="hidden items-center gap-6 lg:flex">
             {navLinks.map((link) => (
               <Link
                 key={link.name}
@@ -190,6 +192,14 @@ function Navbar() {
                 {link.name}
               </Link>
             ))}
+
+            <Link
+              to="/cart"
+              onClick={() => setMobileMenuOpen(false)}
+              className="block border-b border-gray-100 px-2 py-3 text-sm font-medium text-gray-600 hover:text-brand-gold"
+            >
+              Shopping Cart
+            </Link>
 
             {!loading && (
               user ? (
