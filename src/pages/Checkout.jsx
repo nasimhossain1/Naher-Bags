@@ -72,7 +72,7 @@ function Checkout() {
     setLoading(true)
 
     const order = {
-      orderId: `NB${Date.now()}`,
+      orderId: `NB${crypto.randomUUID().replaceAll('-', '').toUpperCase()}`,
       userId: user.uid,
       customer: {
         ...formData,

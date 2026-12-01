@@ -1,7 +1,24 @@
 
 import { initializeApp, cert, getApps } from 'firebase-admin/app'
 import { getFirestore } from 'firebase-admin/firestore'
+import { Redis } from '@upstash/redis'
+import { Ratelimit } from '@upstash/ratelimit'
 
+// Upstash Redis connection
+const redis = new Redis({
+  url: process.env.UPSTASH_REDIS_REST_URL,
+  token: process.env.UPSTASH_REDIS_REST_TOKEN,
+})
+
+// Maximum 10 requests per IP in 10 minutes
+const ratelimit = new Ratelimit({
+  redis,
+  limiter: Ratelimit.slidingWindow(10, '10 m'),
+  analytics: false,
+  prefix: 'naher-bags:order-tracking',
+})
+
+// Firebase Admin connection
 function getFirebaseAdmin() {
   if (getApps().length) {
     return getFirestore()
@@ -22,6 +39,7 @@ function getFirebaseAdmin() {
   return getFirestore(app)
 }
 
+// Normalize Bangladesh phone number
 function normalizePhone(phone = '') {
   let number = String(phone).replace(/\D/g, '')
 
@@ -41,16 +59,48 @@ export default async (request) => {
   }
 
   try {
+    // Identify visitor IP using Netlify's client IP header
+    const ip =
+      request.headers.get('x-nf-client-connection-ip') ||
+      request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ||
+      'unknown'
+
+    // Apply rate limit before checking order details
+    const { success, reset, remaining } = await ratelimit.limit(ip)
+
+    if (!success) {
+      const retryAfter = Math.max(
+        1,
+        Math.ceil((reset - Date.now()) / 1000),
+      )
+
+      return Response.json(
+        {
+          success: false,
+          message: 'Too many attempts. Please try again later.',
+        },
+        {
+          status: 429,
+          headers: {
+            'Retry-After': String(retryAfter),
+          },
+        },
+      )
+    }
+
     const { orderId, phone } = await request.json()
 
     if (
       typeof orderId !== 'string' ||
       typeof phone !== 'string' ||
-      !/^NB\d{13}$/.test(orderId.trim()) ||
+      !/^NB[A-F0-9]{32}$/.test(orderId.trim()) ||
       !/^01[3-9]\d{8}$/.test(normalizePhone(phone))
     ) {
       return Response.json(
-        { success: false, message: 'Invalid Order ID or phone number' },
+        {
+          success: false,
+          message: 'Invalid Order ID or phone number',
+        },
         { status: 400 },
       )
     }
@@ -99,7 +149,10 @@ export default async (request) => {
     console.error('Order tracking error:', error)
 
     return Response.json(
-      { success: false, message: 'Unable to track order right now' },
+      {
+        success: false,
+        message: 'Unable to track order right now',
+      },
       { status: 500 },
     )
   }
