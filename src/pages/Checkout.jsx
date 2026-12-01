@@ -4,19 +4,24 @@ import { useNavigate } from 'react-router-dom'
 import {
   MapPin,
   User,
-  Phone,
   ShoppingBag,
   Truck,
   ShieldCheck,
 } from 'lucide-react'
+import { addDoc, collection } from 'firebase/firestore'
 import toast from 'react-hot-toast'
 
 import { useCart } from '../context/CartContext'
+import { useAuth } from '../context/AuthContext'
+import { db } from '../firebase/firebase.config'
 
 function Checkout() {
   const navigate = useNavigate()
 
   const { cartItems, cartTotal } = useCart()
+  const { user } = useAuth()
+
+  const [loading, setLoading] = useState(false)
 
   const [formData, setFormData] = useState({
     name: '',
@@ -42,8 +47,14 @@ function Checkout() {
     }))
   }
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault()
+
+    if (!user) {
+      toast.error('Please login before placing your order.')
+      navigate('/login')
+      return
+    }
 
     if (cartItems.length === 0) {
       toast.error('Your cart is empty')
@@ -58,9 +69,15 @@ function Checkout() {
       return
     }
 
+    setLoading(true)
+
     const order = {
       orderId: `NB${Date.now()}`,
-      customer: formData,
+      userId: user.uid,
+      customer: {
+        ...formData,
+        email: formData.email.trim() || user.email || '',
+      },
       products: cartItems,
       deliveryArea,
       deliveryCharge,
@@ -72,14 +89,34 @@ function Checkout() {
     }
 
     try {
-      localStorage.setItem(
-        'naher-bags-last-order',
-        JSON.stringify(order),
+      const orderRef = await addDoc(
+        collection(db, 'orders'),
+        order,
       )
 
+      const savedOrder = {
+        ...order,
+        firestoreId: orderRef.id,
+      }
+
+      localStorage.setItem(
+        'naher-bags-last-order',
+        JSON.stringify(savedOrder),
+      )
+
+      toast.success('Your order has been placed successfully!')
+
       navigate('/order-success')
-    } catch {
-      toast.error('Could not save your order. Please try again.')
+    } catch (error) {
+      console.error('Order placement error:', error)
+
+      if (error.code === 'permission-denied') {
+        toast.error('Permission denied. Please check your login and Firebase rules.')
+      } else {
+        toast.error('Could not place your order. Please try again.')
+      }
+    } finally {
+      setLoading(false)
     }
   }
 
@@ -325,11 +362,7 @@ function Checkout() {
 
               <div className="border border-brand-gold bg-brand-cream p-5">
                 <label className="flex cursor-pointer items-center gap-3">
-                  <input
-                    type="radio"
-                    checked
-                    readOnly
-                  />
+                  <input type="radio" checked readOnly />
 
                   <div>
                     <p className="font-semibold">
@@ -394,10 +427,11 @@ function Checkout() {
 
             <button
               type="submit"
-              className="mt-7 flex w-full items-center justify-center gap-2 bg-brand-black px-5 py-4 font-semibold text-white transition hover:bg-brand-gold"
+              disabled={loading}
+              className="mt-7 flex w-full items-center justify-center gap-2 bg-brand-black px-5 py-4 font-semibold text-white transition hover:bg-brand-gold disabled:cursor-not-allowed disabled:opacity-60"
             >
               <ShoppingBag size={19} />
-              Place Order
+              {loading ? 'Placing Order...' : 'Place Order'}
             </button>
 
             <p className="mt-4 text-center text-xs text-gray-400">
