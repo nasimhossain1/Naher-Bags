@@ -24,6 +24,8 @@ import ForgotPassword from './pages/ForgotPassword'
 import Dashboard from './pages/Dashboard'
 import TrackOrder from './pages/TrackOrder'
 
+import AdminDashboard from './admin/pages/AdminDashboard'
+
 function Home() {
   return (
     <>
@@ -80,11 +82,18 @@ function Layout() {
   )
 }
 
+function AdminLayout() {
+  return (
+    <div className="min-h-screen bg-[#F5F0E8]">
+      <Outlet />
+    </div>
+  )
+}
+
 function App() {
   return (
     <Routes>
       <Route path="/" element={<Layout />}>
-
         <Route index element={<Home />} />
 
         <Route path="shop" element={<Shop />} />
@@ -101,8 +110,13 @@ function App() {
         <Route path="forgot-password" element={<ForgotPassword />} />
 
         <Route path="dashboard" element={<Dashboard />} />
-
       </Route>
+
+      {/* Admin Routes */}
+      <Route path="/admin" element={<AdminLayout />}>
+        <Route index element={<AdminDashboard />} />
+      </Route>
+
     </Routes>
   )
 }
