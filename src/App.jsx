@@ -24,8 +24,12 @@ import ForgotPassword from './pages/ForgotPassword'
 import Dashboard from './pages/Dashboard'
 import TrackOrder from './pages/TrackOrder'
 
+// Admin Pages
 import AdminDashboard from './admin/pages/AdminDashboard'
+import AdminProducts from './admin/pages/AdminProducts'
+import AdminRoute from './admin/AdminRoute'
 
+// Home Page
 function Home() {
   return (
     <>
@@ -38,7 +42,9 @@ function Home() {
             <Truck className="text-brand-gold" size={27} />
             <div>
               <p className="text-sm font-semibold">Fast Delivery</p>
-              <p className="text-xs text-gray-500">Across Bangladesh</p>
+              <p className="text-xs text-gray-500">
+                Across Bangladesh
+              </p>
             </div>
           </div>
 
@@ -46,7 +52,9 @@ function Home() {
             <ShieldCheck className="text-brand-gold" size={27} />
             <div>
               <p className="text-sm font-semibold">Quality Products</p>
-              <p className="text-xs text-gray-500">Carefully selected bags</p>
+              <p className="text-xs text-gray-500">
+                Carefully selected bags
+              </p>
             </div>
           </div>
 
@@ -54,7 +62,9 @@ function Home() {
             <RefreshCw className="text-brand-gold" size={27} />
             <div>
               <p className="text-sm font-semibold">Easy Support</p>
-              <p className="text-xs text-gray-500">Here to help you</p>
+              <p className="text-xs text-gray-500">
+                Here to help you
+              </p>
             </div>
           </div>
 
@@ -70,6 +80,7 @@ function Home() {
   )
 }
 
+// Customer Website Layout
 function Layout() {
   return (
     <div className="min-h-screen bg-white">
@@ -82,6 +93,7 @@ function Layout() {
   )
 }
 
+// Admin Layout
 function AdminLayout() {
   return (
     <div className="min-h-screen bg-[#F5F0E8]">
@@ -90,10 +102,14 @@ function AdminLayout() {
   )
 }
 
+// Main App
 function App() {
   return (
     <Routes>
+
+      {/* Customer Website */}
       <Route path="/" element={<Layout />}>
+
         <Route index element={<Home />} />
 
         <Route path="shop" element={<Shop />} />
@@ -110,11 +126,20 @@ function App() {
         <Route path="forgot-password" element={<ForgotPassword />} />
 
         <Route path="dashboard" element={<Dashboard />} />
+
       </Route>
 
-      {/* Admin Routes */}
-      <Route path="/admin" element={<AdminLayout />}>
-        <Route index element={<AdminDashboard />} />
+      {/* Protected Admin Panel */}
+      <Route element={<AdminRoute />}>
+        <Route path="/admin" element={<AdminLayout />}>
+
+          {/* Admin Dashboard */}
+          <Route index element={<AdminDashboard />} />
+
+          {/* Product Management */}
+          <Route path="products" element={<AdminProducts />} />
+
+        </Route>
       </Route>
 
     </Routes>

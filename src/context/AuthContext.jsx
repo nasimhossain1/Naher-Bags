@@ -6,6 +6,9 @@ import toast from 'react-hot-toast'
 
 const AuthContext = createContext()
 
+// Authorized Admin UID
+const ADMIN_UID = 'ORALsZEpzohc2UNr44RX8neoFFj1'
+
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null)
   const [loading, setLoading] = useState(true)
@@ -29,10 +32,13 @@ export function AuthProvider({ children }) {
     }
   }
 
+  const isAdmin = user?.uid === ADMIN_UID
+
   const value = {
     user,
     loading,
     logout,
+    isAdmin,
   }
 
   return (

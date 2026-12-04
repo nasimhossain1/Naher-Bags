@@ -1,5 +1,5 @@
 
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import {
   Search,
   SlidersHorizontal,
@@ -7,76 +7,109 @@ import {
   Star,
 } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
+import { collection, getDocs } from 'firebase/firestore'
 import toast from 'react-hot-toast'
 
-import products from '../data/products'
+import { db } from '../firebase/firebase.config'
 import { useCart } from '../context/CartContext'
 
 function Shop() {
   const navigate = useNavigate()
   const { addToCart } = useCart()
 
+  const [products, setProducts] = useState([])
+  const [loading, setLoading] = useState(true)
+
   const [searchTerm, setSearchTerm] = useState('')
   const [selectedCategory, setSelectedCategory] = useState('All')
   const [sortBy, setSortBy] = useState('featured')
 
-  const categories = [
-    'All',
-    ...new Set(products.map((product) => product.category)),
-  ]
+  useEffect(() => {
+    const fetchProducts = async () => {
+      try {
+        setLoading(true)
+
+        const snapshot = await getDocs(collection(db, 'products'))
+
+        const productList = snapshot.docs.map((item) => ({
+          id: item.id,
+          ...item.data(),
+        }))
+
+        setProducts(productList)
+      } catch (error) {
+        console.error('Shop products loading error:', error)
+        toast.error('Could not load products.')
+      } finally {
+        setLoading(false)
+      }
+    }
+
+    fetchProducts()
+  }, [])
+
+  const categories = useMemo(() => {
+    return [
+      'All',
+      ...new Set(products.map((product) => product.category).filter(Boolean)),
+    ]
+  }, [products])
 
   const filteredProducts = useMemo(() => {
     let result = [...products]
 
     if (searchTerm.trim()) {
       result = result.filter((product) =>
-        product.name
+        (product.name || '')
           .toLowerCase()
-          .includes(searchTerm.toLowerCase()),
+          .includes(searchTerm.toLowerCase())
       )
     }
 
     if (selectedCategory !== 'All') {
       result = result.filter(
-        (product) => product.category === selectedCategory,
+        (product) => product.category === selectedCategory
       )
     }
 
     switch (sortBy) {
       case 'newest':
         result.sort(
-          (a, b) => Number(b.isNew) - Number(a.isNew),
+          (a, b) =>
+            new Date(b.createdAt || 0) - new Date(a.createdAt || 0)
         )
         break
 
       case 'price-low':
-        result.sort((a, b) => a.price - b.price)
+        result.sort((a, b) => Number(a.price) - Number(b.price))
         break
 
       case 'price-high':
-        result.sort((a, b) => b.price - a.price)
+        result.sort((a, b) => Number(b.price) - Number(a.price))
         break
 
       case 'rating':
-        result.sort((a, b) => b.rating - a.rating)
+        result.sort(
+          (a, b) => Number(b.rating || 0) - Number(a.rating || 0)
+        )
         break
 
       case 'featured':
       default:
         result.sort(
           (a, b) =>
-            Number(b.isFeatured) - Number(a.isFeatured),
+            Number(b.isFeatured) - Number(a.isFeatured)
         )
         break
     }
 
     return result
-  }, [searchTerm, selectedCategory, sortBy])
+  }, [products, searchTerm, selectedCategory, sortBy])
 
   const handleAddToCart = (e, product) => {
     e.stopPropagation()
 
-    if (product.stock < 1) {
+    if (Number(product.stock) < 1) {
       toast.error('This product is out of stock')
       return
     }
@@ -87,6 +120,7 @@ function Shop() {
 
   return (
     <section className="container-width min-h-screen py-12">
+
       {/* Page Heading */}
       <div className="mb-10 text-center">
         <p className="text-sm font-semibold uppercase tracking-[4px] text-brand-gold">
@@ -167,9 +201,16 @@ function Shop() {
         </p>
       </div>
 
-      {/* Product Grid */}
-      {filteredProducts.length > 0 ? (
+      {/* Loading */}
+      {loading ? (
+        <div className="py-20 text-center text-gray-500">
+          Loading products...
+        </div>
+      ) : filteredProducts.length > 0 ? (
+
+        /* Product Grid */
         <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+
           {filteredProducts.map((product) => (
             <div
               key={product.id}
@@ -183,15 +224,17 @@ function Shop() {
               tabIndex={0}
               className="group cursor-pointer overflow-hidden border border-gray-100 bg-white transition hover:-translate-y-1 hover:shadow-lg"
             >
+
               {/* Product Image */}
               <div className="relative h-72 overflow-hidden bg-brand-cream">
                 <img
                   src={product.image}
                   alt={product.name}
+                  loading="lazy"
                   className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
                 />
 
-                {product.oldPrice > product.price && (
+                {Number(product.oldPrice) > Number(product.price) && (
                   <span className="absolute left-3 top-3 bg-red-500 px-3 py-1 text-xs font-semibold text-white">
                     SALE
                   </span>
@@ -219,38 +262,44 @@ function Shop() {
                     size={15}
                     className="fill-yellow-400 text-yellow-400"
                   />
+
                   <span className="text-sm text-gray-500">
-                    {product.rating}
+                    {product.rating || 4.5}
                   </span>
                 </div>
 
                 <div className="mt-3 flex items-center gap-2">
                   <span className="text-lg font-bold text-brand-black">
-                    ৳{product.price.toLocaleString('en-BD')}
+                    ৳{Number(product.price || 0).toLocaleString('en-BD')}
                   </span>
 
-                  {product.oldPrice > product.price && (
+                  {Number(product.oldPrice) > Number(product.price) && (
                     <span className="text-sm text-gray-400 line-through">
-                      ৳{product.oldPrice.toLocaleString('en-BD')}
+                      ৳{Number(product.oldPrice).toLocaleString('en-BD')}
                     </span>
                   )}
                 </div>
 
                 <button
                   onClick={(e) => handleAddToCart(e, product)}
-                  disabled={product.stock < 1}
+                  disabled={Number(product.stock) < 1}
                   className="mt-4 flex w-full items-center justify-center gap-2 bg-brand-black px-4 py-3 text-sm font-semibold text-white transition hover:bg-brand-gold disabled:cursor-not-allowed disabled:bg-gray-400"
                 >
                   <ShoppingBag size={17} />
-                  {product.stock > 0
+
+                  {Number(product.stock) > 0
                     ? 'Add to Cart'
                     : 'Out of Stock'}
                 </button>
               </div>
+
             </div>
           ))}
+
         </div>
       ) : (
+
+        /* No Products */
         <div className="py-20 text-center">
           <ShoppingBag
             size={45}
@@ -276,6 +325,7 @@ function Shop() {
           </button>
         </div>
       )}
+
     </section>
   )
 }
