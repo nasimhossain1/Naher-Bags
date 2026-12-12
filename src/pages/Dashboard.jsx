@@ -8,12 +8,48 @@ import {
   LogOut,
   Mail,
   ArrowRight,
+  CalendarDays,
+  ShoppingBag,
+  RefreshCw,
+  MapPin,
 } from 'lucide-react'
 import { collection, getDocs, query, where } from 'firebase/firestore'
 import toast from 'react-hot-toast'
 
 import { useAuth } from '../context/AuthContext'
-import { auth, db } from '../firebase/firebase.config'
+import { db } from '../firebase/firebase.config'
+
+function formatOrderDate(date) {
+  if (!date) return 'Date unavailable'
+
+  const parsedDate = date?.toDate
+    ? date.toDate()
+    : new Date(date)
+
+  if (Number.isNaN(parsedDate.getTime())) {
+    return 'Date unavailable'
+  }
+
+  return parsedDate.toLocaleString('en-BD', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+  })
+}
+
+function getStatusStyle(status) {
+  const styles = {
+    Pending: 'bg-yellow-100 text-yellow-700',
+    Confirmed: 'bg-blue-100 text-blue-700',
+    Shipped: 'bg-purple-100 text-purple-700',
+    Delivered: 'bg-green-100 text-green-700',
+    Cancelled: 'bg-red-100 text-red-700',
+  }
+
+  return styles[status] || 'bg-gray-100 text-gray-700'
+}
 
 function Dashboard() {
   const { user, loading, logout } = useAuth()
@@ -23,46 +59,66 @@ function Dashboard() {
   const [orders, setOrders] = useState([])
   const [ordersLoading, setOrdersLoading] = useState(false)
 
-  useEffect(() => {
-    const fetchOrders = async () => {
-      if (!user) return
+  const fetchOrders = async () => {
+    if (!user) return
 
-      setOrdersLoading(true)
+    setOrdersLoading(true)
 
-      try {
-        const ordersQuery = query(
-          collection(db, 'orders'),
-          where('userId', '==', user.uid),
-        )
+    try {
+      const ordersQuery = query(
+        collection(db, 'orders'),
+        where('userId', '==', user.uid),
+      )
 
-        const snapshot = await getDocs(ordersQuery)
+      const snapshot = await getDocs(ordersQuery)
 
-        const orderList = snapshot.docs.map((document) => ({
-          id: document.id,
-          ...document.data(),
-        }))
+      const orderList = snapshot.docs.map((document) => ({
+        id: document.id,
+        ...document.data(),
+      }))
 
-        setOrders(orderList)
-      } catch (error) {
-        console.error('Orders loading error:', error)
-        toast.error('Could not load your orders.')
-      } finally {
-        setOrdersLoading(false)
-      }
+      orderList.sort((a, b) => {
+        const dateA = a.createdAt?.toDate
+          ? a.createdAt.toDate().getTime()
+          : new Date(a.createdAt || 0).getTime()
+
+        const dateB = b.createdAt?.toDate
+          ? b.createdAt.toDate().getTime()
+          : new Date(b.createdAt || 0).getTime()
+
+        return dateB - dateA
+      })
+
+      setOrders(orderList)
+    } catch (error) {
+      console.error('Orders loading error:', error)
+      toast.error('Could not load your orders.')
+    } finally {
+      setOrdersLoading(false)
     }
+  }
 
-    fetchOrders()
+  useEffect(() => {
+    if (user) {
+      fetchOrders()
+    }
   }, [user])
 
   const handleLogout = async () => {
-    await logout()
-    navigate('/login')
+    try {
+      await logout()
+      navigate('/login')
+    } catch (error) {
+      toast.error('Logout failed. Please try again.')
+    }
   }
 
   if (loading) {
     return (
-      <div className="flex min-h-[60vh] items-center justify-center">
-        <p className="text-gray-500">Loading your account...</p>
+      <div className="flex min-h-[60vh] items-center justify-center px-4">
+        <p className="text-sm text-gray-500">
+          Loading your account...
+        </p>
       </div>
     )
   }
@@ -78,43 +134,57 @@ function Dashboard() {
   ]
 
   return (
-    <section className="min-h-screen bg-brand-cream px-4 py-12">
+    <section className="min-h-screen overflow-x-hidden bg-brand-cream px-3 py-7 sm:px-5 sm:py-10 lg:px-6 lg:py-12">
+
       <div className="container-width">
 
         {/* Dashboard Heading */}
-        <div className="mb-8">
-          <p className="text-sm font-medium uppercase tracking-[3px] text-brand-gold">
+        <div className="mb-6 sm:mb-8">
+
+          <p className="text-xs font-medium uppercase tracking-[3px] text-brand-gold sm:text-sm">
             My Account
           </p>
 
-          <h1 className="mt-2 text-3xl font-bold text-brand-black">
+          <h1 className="mt-2 text-2xl font-bold text-brand-black sm:text-3xl">
             Customer Dashboard
           </h1>
 
-          <p className="mt-2 text-sm text-gray-500">
+          <p className="mt-2 break-words text-xs text-gray-500 sm:text-sm">
             Welcome back, {user.displayName || user.email}
           </p>
+
         </div>
 
-        <div className="grid grid-cols-1 gap-7 lg:grid-cols-4">
+        <div className="grid grid-cols-1 gap-4 sm:gap-6 lg:grid-cols-4 lg:gap-7">
 
           {/* Sidebar */}
-          <aside className="h-fit bg-white p-5 shadow-sm">
-            <div className="mb-6 border-b border-gray-100 pb-5">
-              <div className="flex h-14 w-14 items-center justify-center rounded-full bg-brand-cream">
-                <UserRound size={27} className="text-brand-gold" />
+          <aside className="h-fit min-w-0 bg-white p-4 shadow-sm sm:p-5">
+
+            <div className="mb-4 flex items-center gap-3 border-b border-gray-100 pb-4 sm:mb-6 sm:block sm:pb-5">
+
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-brand-cream sm:h-14 sm:w-14">
+
+                <UserRound size={25} className="text-brand-gold" />
+
               </div>
 
-              <h2 className="mt-3 font-semibold text-brand-black">
-                {user.displayName || 'Customer'}
-              </h2>
+              <div className="min-w-0 sm:mt-3">
 
-              <p className="mt-1 break-all text-xs text-gray-500">
-                {user.email}
-              </p>
+                <h2 className="truncate text-sm font-semibold text-brand-black sm:text-base">
+                  {user.displayName || 'Customer'}
+                </h2>
+
+                <p className="mt-1 break-all text-[10px] text-gray-500 sm:text-xs">
+                  {user.email}
+                </p>
+
+              </div>
+
             </div>
 
-            <nav className="space-y-2">
+            {/* Navigation */}
+            <nav className="grid grid-cols-3 gap-2 sm:grid-cols-1 sm:space-y-2">
+
               {menuItems.map((item) => {
                 const Icon = item.icon
 
@@ -122,198 +192,465 @@ function Dashboard() {
                   <button
                     key={item.id}
                     onClick={() => setActiveTab(item.id)}
-                    className={`flex w-full items-center gap-3 px-4 py-3 text-left text-sm font-medium transition ${
+                    className={`flex min-w-0 flex-col items-center justify-center gap-2 rounded-lg px-2 py-3 text-center text-[11px] font-medium transition sm:flex-row sm:justify-start sm:gap-3 sm:px-4 sm:py-3 sm:text-left sm:text-sm ${
                       activeTab === item.id
                         ? 'bg-brand-black text-white'
                         : 'text-gray-600 hover:bg-brand-cream'
                     }`}
                   >
-                    <Icon size={19} />
-                    {item.name}
+
+                    <Icon size={19} className="shrink-0" />
+
+                    <span className="truncate">
+                      {item.name}
+                    </span>
+
                   </button>
                 )
               })}
+
             </nav>
 
+            {/* Logout */}
             <button
               onClick={handleLogout}
-              className="mt-6 flex w-full items-center gap-3 border-t border-gray-100 px-4 pt-5 text-sm font-medium text-red-600 hover:text-red-700"
+              className="mt-4 flex w-full items-center justify-center gap-2 border-t border-gray-100 px-2 pt-4 text-xs font-medium text-red-600 transition hover:text-red-700 sm:mt-6 sm:justify-start sm:gap-3 sm:px-4 sm:pt-5 sm:text-sm"
             >
-              <LogOut size={19} />
+
+              <LogOut size={18} />
+
               Logout
+
             </button>
+
           </aside>
 
           {/* Dashboard Content */}
-          <div className="min-h-[400px] bg-white p-6 shadow-sm sm:p-8 lg:col-span-3">
+          <div className="min-h-[400px] min-w-0 bg-white p-4 shadow-sm sm:p-6 lg:col-span-3 lg:p-8">
 
             {/* Profile */}
             {activeTab === 'profile' && (
+
               <div>
-                <h2 className="text-xl font-bold text-brand-black">
+
+                <h2 className="text-lg font-bold text-brand-black sm:text-xl">
                   My Profile
                 </h2>
 
-                <p className="mt-2 text-sm text-gray-500">
+                <p className="mt-2 text-xs text-gray-500 sm:text-sm">
                   Your account information.
                 </p>
 
-                <div className="mt-8 space-y-6">
+                <div className="mt-6 space-y-5 sm:mt-8 sm:space-y-6">
 
-                  <div className="flex items-start gap-4 border-b border-gray-100 pb-5">
-                    <UserRound className="text-brand-gold" size={22} />
+                  <div className="flex min-w-0 items-start gap-3 border-b border-gray-100 pb-4 sm:gap-4 sm:pb-5">
 
-                    <div>
-                      <p className="text-xs text-gray-400">Full Name</p>
-                      <p className="mt-1 font-medium text-brand-black">
+                    <UserRound className="shrink-0 text-brand-gold" size={22} />
+
+                    <div className="min-w-0">
+                      <p className="text-xs text-gray-400">
+                        Full Name
+                      </p>
+
+                      <p className="mt-1 break-words text-sm font-medium text-brand-black">
                         {user.displayName || 'Not provided'}
                       </p>
                     </div>
+
                   </div>
 
-                  <div className="flex items-start gap-4 border-b border-gray-100 pb-5">
-                    <Mail className="text-brand-gold" size={22} />
+                  <div className="flex min-w-0 items-start gap-3 border-b border-gray-100 pb-4 sm:gap-4 sm:pb-5">
 
-                    <div>
-                      <p className="text-xs text-gray-400">Email Address</p>
-                      <p className="mt-1 break-all font-medium text-brand-black">
+                    <Mail className="shrink-0 text-brand-gold" size={22} />
+
+                    <div className="min-w-0">
+                      <p className="text-xs text-gray-400">
+                        Email Address
+                      </p>
+
+                      <p className="mt-1 break-all text-sm font-medium text-brand-black">
                         {user.email}
                       </p>
                     </div>
+
                   </div>
 
-                  <div className="flex items-start gap-4 border-b border-gray-100 pb-5">
-                    <UserRound className="text-brand-gold" size={22} />
+                  <div className="flex min-w-0 items-start gap-3 border-b border-gray-100 pb-4 sm:gap-4 sm:pb-5">
 
-                    <div>
-                      <p className="text-xs text-gray-400">Account Provider</p>
-                      <p className="mt-1 font-medium capitalize text-brand-black">
+                    <UserRound className="shrink-0 text-brand-gold" size={22} />
+
+                    <div className="min-w-0">
+                      <p className="text-xs text-gray-400">
+                        Account Provider
+                      </p>
+
+                      <p className="mt-1 break-words text-sm font-medium capitalize text-brand-black">
                         {user.providerData?.[0]?.providerId?.replace('.com', '') || 'Email'}
                       </p>
                     </div>
+
                   </div>
 
-                  <div>
-                    <p className="text-xs text-gray-400">User ID</p>
-                    <p className="mt-1 break-all text-xs text-gray-500">
+                  <div className="min-w-0">
+                    <p className="text-xs text-gray-400">
+                      User ID
+                    </p>
+
+                    <p className="mt-1 break-all text-[11px] text-gray-500 sm:text-xs">
                       {user.uid}
                     </p>
                   </div>
 
                 </div>
+
               </div>
+
             )}
 
             {/* Orders */}
             {activeTab === 'orders' && (
+
               <div>
-                <h2 className="text-xl font-bold text-brand-black">
-                  My Orders
-                </h2>
 
-                <p className="mt-2 text-sm text-gray-500">
-                  View your previous purchases.
-                </p>
+                <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
 
-                {ordersLoading ? (
-                  <p className="py-12 text-center text-gray-500">
-                    Loading orders...
-                  </p>
-                ) : orders.length > 0 ? (
-                  <div className="mt-7 space-y-4">
-                    {orders.map((order) => (
-                      <div
-                        key={order.id}
-                        className="border border-gray-100 p-5"
-                      >
-                        <div className="flex flex-wrap items-center justify-between gap-3">
-                          <div>
-                            <p className="text-xs text-gray-400">
-                              Order ID
-                            </p>
-                            <p className="mt-1 font-semibold text-brand-black">
-                              {order.orderId || order.id}
-                            </p>
-                          </div>
+                  <div>
+                    <h2 className="text-lg font-bold text-brand-black sm:text-xl">
+                      My Orders
+                    </h2>
 
-                          <span className="bg-brand-cream px-3 py-1 text-xs font-medium text-brand-black">
-                            {order.status || 'Pending'}
-                          </span>
-                        </div>
-
-                        <div className="mt-4 flex items-center justify-between border-t border-gray-100 pt-4">
-                          <p className="text-sm text-gray-500">
-                            Total Amount
-                          </p>
-                          <p className="font-bold text-brand-black">
-                            ৳{Number(order.total || 0).toLocaleString('en-BD')}
-                          </p>
-                        </div>
-                      </div>
-                    ))}
+                    <p className="mt-2 text-xs text-gray-500 sm:text-sm">
+                      View your previous purchases and order details.
+                    </p>
                   </div>
-                ) : (
-                  <div className="py-16 text-center">
-                    <Package
-                      size={48}
-                      className="mx-auto text-brand-gold"
+
+                  <button
+                    onClick={fetchOrders}
+                    disabled={ordersLoading}
+                    className="flex w-full items-center justify-center gap-2 border border-gray-200 px-4 py-2.5 text-xs font-medium text-gray-600 transition hover:border-brand-gold hover:text-brand-gold disabled:opacity-50 sm:w-auto sm:text-sm"
+                  >
+
+                    <RefreshCw
+                      size={16}
+                      className={ordersLoading ? 'animate-spin' : ''}
                     />
 
-                    <h3 className="mt-5 text-lg font-semibold text-brand-black">
+                    Refresh
+
+                  </button>
+
+                </div>
+
+                {/* Order Summary */}
+                <div className="mt-5 grid grid-cols-2 gap-3 sm:mt-6 sm:gap-4">
+
+                  <div className="min-w-0 bg-brand-cream p-3 sm:p-4">
+
+                    <Package size={21} className="text-brand-gold" />
+
+                    <p className="mt-2 text-xl font-bold text-brand-black sm:mt-3 sm:text-2xl">
+                      {orders.length}
+                    </p>
+
+                    <p className="mt-1 text-[10px] text-gray-500 sm:text-xs">
+                      Total Orders
+                    </p>
+
+                  </div>
+
+                  <div className="min-w-0 bg-brand-cream p-3 sm:p-4">
+
+                    <ShoppingBag size={21} className="text-brand-gold" />
+
+                    <p className="mt-2 text-xl font-bold text-brand-black sm:mt-3 sm:text-2xl">
+                      {orders.filter((order) => order.status === 'Delivered').length}
+                    </p>
+
+                    <p className="mt-1 text-[10px] text-gray-500 sm:text-xs">
+                      Delivered Orders
+                    </p>
+
+                  </div>
+
+                </div>
+
+                {/* Loading */}
+                {ordersLoading ? (
+
+                  <div className="py-16 text-center">
+
+                    <RefreshCw
+                      size={30}
+                      className="mx-auto animate-spin text-brand-gold"
+                    />
+
+                    <p className="mt-4 text-sm text-gray-500">
+                      Loading your orders...
+                    </p>
+
+                  </div>
+
+                ) : orders.length > 0 ? (
+
+                  /* Order List */
+                  <div className="mt-6 space-y-4 sm:mt-7 sm:space-y-6">
+
+                    {orders.map((order) => (
+
+                      <div
+                        key={order.id}
+                        className="min-w-0 border border-gray-200"
+                      >
+
+                        {/* Order Header */}
+                        <div className="flex flex-col gap-3 bg-gray-50 p-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:p-4">
+
+                          <div className="min-w-0">
+
+                            <p className="text-[10px] text-gray-400 sm:text-xs">
+                              Order ID
+                            </p>
+
+                            <p className="mt-1 break-all text-xs font-semibold text-brand-black sm:text-sm">
+                              {order.orderId || order.id}
+                            </p>
+
+                          </div>
+
+                          <div className="flex items-center justify-between gap-3 sm:justify-end">
+
+                            <span className="text-[10px] text-gray-500 sm:hidden">
+                              Order Status
+                            </span>
+
+                            <span
+                              className={`rounded-full px-3 py-1.5 text-[10px] font-semibold sm:text-xs ${getStatusStyle(order.status)}`}
+                            >
+                              {order.status || 'Pending'}
+                            </span>
+
+                          </div>
+
+                        </div>
+
+                        <div className="p-3 sm:p-5">
+
+                          {/* Date */}
+                          <div className="flex items-start gap-2 text-xs text-gray-500 sm:text-sm">
+
+                            <CalendarDays
+                              size={17}
+                              className="mt-0.5 shrink-0 text-brand-gold"
+                            />
+
+                            <span>
+                              {formatOrderDate(order.createdAt)}
+                            </span>
+
+                          </div>
+
+                          {/* Products */}
+                          <div className="mt-4 sm:mt-5">
+
+                            <h3 className="mb-3 text-xs font-semibold text-brand-black sm:text-sm">
+                              Ordered Products
+                            </h3>
+
+                            <div className="space-y-3 sm:space-y-4">
+
+                              {(order.products || []).map((product, index) => (
+
+                                <div
+                                  key={`${product.id || product.name || 'product'}-${index}`}
+                                  className="flex min-w-0 items-center gap-2 border-b border-gray-100 pb-3 last:border-0 sm:gap-3 sm:pb-4"
+                                >
+
+                                  {product.image ? (
+
+                                    <img
+                                      src={product.image}
+                                      alt={product.name || 'Product'}
+                                      className="h-14 w-14 shrink-0 object-cover sm:h-16 sm:w-16"
+                                    />
+
+                                  ) : (
+
+                                    <div className="flex h-14 w-14 shrink-0 items-center justify-center bg-brand-cream sm:h-16 sm:w-16">
+                                      <ShoppingBag className="text-brand-gold" />
+                                    </div>
+
+                                  )}
+
+                                  <div className="min-w-0 flex-1">
+
+                                    <p className="break-words text-xs font-medium text-brand-black sm:text-sm">
+                                      {product.name || 'Product'}
+                                    </p>
+
+                                    <p className="mt-1 text-[10px] text-gray-500 sm:text-xs">
+                                      Quantity: {product.quantity || 1}
+                                    </p>
+
+                                  </div>
+
+                                  <p className="shrink-0 text-xs font-semibold text-brand-black sm:text-sm">
+                                    ৳{(
+                                      Number(product.price || 0) *
+                                      Number(product.quantity || 1)
+                                    ).toLocaleString('en-BD')}
+                                  </p>
+
+                                </div>
+
+                              ))}
+
+                            </div>
+
+                          </div>
+
+                          {/* Delivery Information */}
+                          <div className="mt-4 space-y-2 border-t border-gray-100 pt-4 text-xs sm:text-sm">
+
+                            <div className="flex items-center justify-between gap-2">
+
+                              <span className="text-gray-500">
+                                Subtotal
+                              </span>
+
+                              <span className="shrink-0 font-medium text-brand-black">
+                                ৳{Number(order.subtotal || 0).toLocaleString('en-BD')}
+                              </span>
+
+                            </div>
+
+                            <div className="flex items-center justify-between gap-2">
+
+                              <span className="flex items-center gap-2 text-gray-500">
+                                <MapPin size={15} />
+                                Delivery Charge
+                              </span>
+
+                              <span className="shrink-0 font-medium text-brand-black">
+                                ৳{Number(order.deliveryCharge || 0).toLocaleString('en-BD')}
+                              </span>
+
+                            </div>
+
+                            <div className="flex items-center justify-between gap-2 border-t border-gray-100 pt-3">
+
+                              <span className="font-semibold text-brand-black">
+                                Total Amount
+                              </span>
+
+                              <span className="shrink-0 text-base font-bold text-brand-gold sm:text-lg">
+                                ৳{Number(order.total || 0).toLocaleString('en-BD')}
+                              </span>
+
+                            </div>
+
+                          </div>
+
+                          {/* Payment Method */}
+                          <div className="mt-4 flex flex-col gap-2 border-t border-gray-100 pt-3 text-[10px] text-gray-500 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:text-xs">
+
+                            <span>
+                              Payment: {order.paymentMethod || 'Cash on Delivery'}
+                            </span>
+
+                            {order.deliveryArea && (
+                              <span>
+                                Delivery: {order.deliveryArea}
+                              </span>
+                            )}
+
+                          </div>
+
+                        </div>
+
+                      </div>
+
+                    ))}
+
+                  </div>
+
+                ) : (
+
+                  /* Empty Orders */
+                  <div className="py-12 text-center sm:py-16">
+
+                    <Package
+                      size={45}
+                      className="mx-auto text-brand-gold sm:h-12 sm:w-12"
+                    />
+
+                    <h3 className="mt-5 text-base font-semibold text-brand-black sm:text-lg">
                       No Orders Yet
                     </h3>
 
-                    <p className="mt-2 text-sm text-gray-500">
+                    <p className="mt-2 px-2 text-xs text-gray-500 sm:text-sm">
                       You haven't placed any orders yet.
                     </p>
 
                     <Link
                       to="/shop"
-                      className="mt-6 inline-flex items-center gap-2 bg-brand-black px-6 py-3 text-sm font-medium text-white hover:bg-brand-gold"
+                      className="mt-6 inline-flex items-center justify-center gap-2 bg-brand-black px-5 py-3 text-xs font-medium text-white transition hover:bg-brand-gold sm:px-6 sm:text-sm"
                     >
                       Start Shopping
                       <ArrowRight size={17} />
                     </Link>
+
                   </div>
+
                 )}
+
               </div>
+
             )}
 
             {/* Wishlist */}
             {activeTab === 'wishlist' && (
+
               <div>
-                <h2 className="text-xl font-bold text-brand-black">
+
+                <h2 className="text-lg font-bold text-brand-black sm:text-xl">
                   My Wishlist
                 </h2>
 
-                <div className="py-16 text-center">
+                <div className="py-12 text-center sm:py-16">
+
                   <Heart
-                    size={48}
-                    className="mx-auto text-brand-gold"
+                    size={45}
+                    className="mx-auto text-brand-gold sm:h-12 sm:w-12"
                   />
 
-                  <h3 className="mt-5 text-lg font-semibold text-brand-black">
+                  <h3 className="mt-5 text-base font-semibold text-brand-black sm:text-lg">
                     Your Wishlist is Empty
                   </h3>
 
-                  <p className="mt-2 text-sm text-gray-500">
+                  <p className="mt-2 px-2 text-xs text-gray-500 sm:text-sm">
                     Your favourite bags will appear here.
                   </p>
 
                   <Link
                     to="/shop"
-                    className="mt-6 inline-flex items-center gap-2 bg-brand-black px-6 py-3 text-sm font-medium text-white hover:bg-brand-gold"
+                    className="mt-6 inline-flex items-center justify-center gap-2 bg-brand-black px-5 py-3 text-xs font-medium text-white transition hover:bg-brand-gold sm:px-6 sm:text-sm"
                   >
                     Explore Bags
                     <ArrowRight size={17} />
                   </Link>
+
                 </div>
+
               </div>
+
             )}
 
           </div>
+
         </div>
+
       </div>
+
     </section>
   )
 }

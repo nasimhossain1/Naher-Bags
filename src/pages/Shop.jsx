@@ -97,8 +97,7 @@ function Shop() {
       case 'featured':
       default:
         result.sort(
-          (a, b) =>
-            Number(b.isFeatured) - Number(a.isFeatured)
+          (a, b) => Number(b.isFeatured) - Number(a.isFeatured)
         )
         break
     }
@@ -109,7 +108,7 @@ function Shop() {
   const handleAddToCart = (e, product) => {
     e.stopPropagation()
 
-    if (Number(product.stock) < 1) {
+    if (Number(product.stock || 0) < 1) {
       toast.error('This product is out of stock')
       return
     }
@@ -119,29 +118,30 @@ function Shop() {
   }
 
   return (
-    <section className="container-width min-h-screen py-12">
+    <section className="container-width min-h-screen py-8 sm:py-12">
 
       {/* Page Heading */}
-      <div className="mb-10 text-center">
-        <p className="text-sm font-semibold uppercase tracking-[4px] text-brand-gold">
+      <div className="mb-8 text-center sm:mb-10">
+        <p className="text-[10px] font-semibold uppercase tracking-[0.25em] text-brand-gold sm:text-sm sm:tracking-[4px]">
           Explore Our Collection
         </p>
 
-        <h1 className="mt-3 text-4xl font-bold text-brand-black">
+        <h1 className="mt-3 text-2xl font-bold text-brand-black sm:text-3xl md:text-4xl">
           Shop All Bags
         </h1>
 
-        <p className="mt-3 text-gray-500">
+        <p className="mx-auto mt-3 max-w-md text-xs leading-6 text-gray-500 sm:text-sm">
           Find the perfect bag for your everyday style.
         </p>
       </div>
 
       {/* Search and Sort */}
-      <div className="mb-8 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+      <div className="mb-6 flex flex-col gap-3 sm:mb-8 sm:gap-4 md:flex-row md:items-center md:justify-between">
+
         <div className="relative w-full md:max-w-md">
           <Search
-            className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"
-            size={20}
+            className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 sm:left-4"
+            size={19}
           />
 
           <input
@@ -149,20 +149,20 @@ function Shop() {
             placeholder="Search your favourite bag..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full border border-gray-200 py-3 pl-12 pr-4 outline-none transition focus:border-brand-gold"
+            className="w-full border border-gray-200 py-3 pl-10 pr-3 text-sm outline-none transition focus:border-brand-gold sm:pl-12 sm:pr-4"
           />
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex w-full items-center gap-2 sm:gap-3 md:w-auto">
           <SlidersHorizontal
             size={19}
-            className="text-brand-gold"
+            className="shrink-0 text-brand-gold"
           />
 
           <select
             value={sortBy}
             onChange={(e) => setSortBy(e.target.value)}
-            className="w-full border border-gray-200 bg-white px-4 py-3 text-sm outline-none focus:border-brand-gold sm:w-auto"
+            className="w-full border border-gray-200 bg-white px-3 py-3 text-xs outline-none focus:border-brand-gold sm:w-auto sm:px-4 sm:text-sm"
           >
             <option value="featured">Featured</option>
             <option value="newest">Newest</option>
@@ -174,12 +174,12 @@ function Shop() {
       </div>
 
       {/* Categories */}
-      <div className="mb-8 flex flex-wrap gap-3">
+      <div className="mb-6 flex flex-wrap gap-2 sm:mb-8 sm:gap-3">
         {categories.map((category) => (
           <button
             key={category}
             onClick={() => setSelectedCategory(category)}
-            className={`border px-5 py-2 text-sm transition ${
+            className={`border px-3 py-2 text-xs transition sm:px-5 sm:text-sm ${
               selectedCategory === category
                 ? 'border-brand-black bg-brand-black text-white'
                 : 'border-gray-200 bg-white text-gray-600 hover:border-brand-gold hover:text-brand-gold'
@@ -191,8 +191,8 @@ function Shop() {
       </div>
 
       {/* Product Count */}
-      <div className="mb-6 flex items-center justify-between border-b border-gray-100 pb-4">
-        <p className="text-sm text-gray-500">
+      <div className="mb-5 flex items-center justify-between border-b border-gray-100 pb-3 sm:mb-6 sm:pb-4">
+        <p className="text-xs text-gray-500 sm:text-sm">
           Showing{' '}
           <span className="font-semibold text-brand-black">
             {filteredProducts.length}
@@ -203,114 +203,130 @@ function Shop() {
 
       {/* Loading */}
       {loading ? (
-        <div className="py-20 text-center text-gray-500">
+        <div className="py-20 text-center text-sm text-gray-500">
           Loading products...
         </div>
       ) : filteredProducts.length > 0 ? (
 
         /* Product Grid */
-        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-3 xl:grid-cols-4">
 
-          {filteredProducts.map((product) => (
-            <div
-              key={product.id}
-              onClick={() => navigate(`/product/${product.id}`)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') {
-                  navigate(`/product/${product.id}`)
-                }
-              }}
-              role="button"
-              tabIndex={0}
-              className="group cursor-pointer overflow-hidden border border-gray-100 bg-white transition hover:-translate-y-1 hover:shadow-lg"
-            >
+          {filteredProducts.map((product) => {
+            const inStock = Number(product.stock || 0) > 0
 
-              {/* Product Image */}
-              <div className="relative h-72 overflow-hidden bg-brand-cream">
-                <img
-                  src={product.image}
-                  alt={product.name}
-                  loading="lazy"
-                  className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
-                />
+            return (
+              <div
+                key={product.id}
+                onClick={() => navigate(`/product/${product.id}`)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    navigate(`/product/${product.id}`)
+                  }
+                }}
+                role="button"
+                tabIndex={0}
+                className="group cursor-pointer overflow-hidden border border-gray-100 bg-white transition hover:-translate-y-1 hover:shadow-lg"
+              >
 
-                {Number(product.oldPrice) > Number(product.price) && (
-                  <span className="absolute left-3 top-3 bg-red-500 px-3 py-1 text-xs font-semibold text-white">
-                    SALE
-                  </span>
-                )}
-
-                {product.isNew && (
-                  <span className="absolute right-3 top-3 bg-brand-gold px-3 py-1 text-xs font-semibold text-white">
-                    NEW
-                  </span>
-                )}
-              </div>
-
-              {/* Product Information */}
-              <div className="p-4">
-                <p className="text-xs uppercase tracking-wider text-brand-gold">
-                  {product.category}
-                </p>
-
-                <h3 className="mt-2 truncate text-base font-semibold text-brand-black">
-                  {product.name}
-                </h3>
-
-                <div className="mt-2 flex items-center gap-1">
-                  <Star
-                    size={15}
-                    className="fill-yellow-400 text-yellow-400"
+                {/* Product Image */}
+                <div className="relative h-40 overflow-hidden bg-brand-cream sm:h-60 lg:h-64 xl:h-72">
+                  <img
+                    src={product.image}
+                    alt={product.name}
+                    loading="lazy"
+                    className={`h-full w-full object-cover transition duration-500 group-hover:scale-105 ${
+                      !inStock ? 'opacity-60' : ''
+                    }`}
                   />
 
-                  <span className="text-sm text-gray-500">
-                    {product.rating || 4.5}
-                  </span>
-                </div>
-
-                <div className="mt-3 flex items-center gap-2">
-                  <span className="text-lg font-bold text-brand-black">
-                    ৳{Number(product.price || 0).toLocaleString('en-BD')}
-                  </span>
-
                   {Number(product.oldPrice) > Number(product.price) && (
-                    <span className="text-sm text-gray-400 line-through">
-                      ৳{Number(product.oldPrice).toLocaleString('en-BD')}
+                    <span className="absolute left-2 top-2 bg-red-500 px-2 py-1 text-[9px] font-semibold text-white sm:left-3 sm:top-3 sm:px-3 sm:text-xs">
+                      SALE
                     </span>
                   )}
+
+                  {product.isNew && (
+                    <span className="absolute right-2 top-2 bg-brand-gold px-2 py-1 text-[9px] font-semibold text-white sm:right-3 sm:top-3 sm:px-3 sm:text-xs">
+                      NEW
+                    </span>
+                  )}
+
+                  {/* Stock Status */}
+                  <span
+                    className={`absolute bottom-2 left-2 rounded-full px-2 py-1 text-[9px] font-semibold sm:bottom-3 sm:left-3 sm:px-3 sm:text-xs ${
+                      inStock
+                        ? 'bg-green-100 text-green-700'
+                        : 'bg-red-100 text-red-700'
+                    }`}
+                  >
+                    {inStock ? 'In Stock' : 'Out of Stock'}
+                  </span>
                 </div>
 
-                <button
-                  onClick={(e) => handleAddToCart(e, product)}
-                  disabled={Number(product.stock) < 1}
-                  className="mt-4 flex w-full items-center justify-center gap-2 bg-brand-black px-4 py-3 text-sm font-semibold text-white transition hover:bg-brand-gold disabled:cursor-not-allowed disabled:bg-gray-400"
-                >
-                  <ShoppingBag size={17} />
+                {/* Product Information */}
+                <div className="p-2.5 sm:p-4">
 
-                  {Number(product.stock) > 0
-                    ? 'Add to Cart'
-                    : 'Out of Stock'}
-                </button>
+                  <p className="truncate text-[9px] uppercase tracking-wider text-brand-gold sm:text-xs">
+                    {product.category}
+                  </p>
+
+                  <h3 className="mt-1.5 truncate text-xs font-semibold text-brand-black sm:mt-2 sm:text-base">
+                    {product.name}
+                  </h3>
+
+                  <div className="mt-1.5 flex items-center gap-1 sm:mt-2">
+                    <Star
+                      size={13}
+                      className="fill-yellow-400 text-yellow-400 sm:h-[15px] sm:w-[15px]"
+                    />
+
+                    <span className="text-[10px] text-gray-500 sm:text-sm">
+                      {product.rating || 4.5}
+                    </span>
+                  </div>
+
+                  <div className="mt-2 flex flex-wrap items-center gap-1.5 sm:mt-3 sm:gap-2">
+                    <span className="text-sm font-bold text-brand-black sm:text-lg">
+                      ৳{Number(product.price || 0).toLocaleString('en-BD')}
+                    </span>
+
+                    {Number(product.oldPrice) > Number(product.price) && (
+                      <span className="text-[10px] text-gray-400 line-through sm:text-sm">
+                        ৳{Number(product.oldPrice).toLocaleString('en-BD')}
+                      </span>
+                    )}
+                  </div>
+
+                  <button
+                    onClick={(e) => handleAddToCart(e, product)}
+                    disabled={!inStock}
+                    className="mt-3 flex w-full items-center justify-center gap-1.5 bg-brand-black px-2 py-2.5 text-[10px] font-semibold text-white transition hover:bg-brand-gold disabled:cursor-not-allowed disabled:bg-gray-400 sm:mt-4 sm:gap-2 sm:px-4 sm:py-3 sm:text-sm"
+                  >
+                    <ShoppingBag size={14} className="sm:h-[17px] sm:w-[17px]" />
+
+                    {inStock ? 'Add to Cart' : 'Out of Stock'}
+                  </button>
+                </div>
+
               </div>
-
-            </div>
-          ))}
+            )
+          })}
 
         </div>
       ) : (
 
         /* No Products */
-        <div className="py-20 text-center">
+        <div className="py-16 text-center sm:py-20">
           <ShoppingBag
-            size={45}
-            className="mx-auto text-gray-300"
+            size={40}
+            className="mx-auto text-gray-300 sm:h-[45px] sm:w-[45px]"
           />
 
-          <h3 className="mt-4 text-xl font-semibold text-brand-black">
+          <h3 className="mt-4 text-lg font-semibold text-brand-black sm:text-xl">
             No Products Found
           </h3>
 
-          <p className="mt-2 text-sm text-gray-500">
+          <p className="mt-2 px-4 text-xs text-gray-500 sm:text-sm">
             Try another search or select a different category.
           </p>
 
@@ -319,7 +335,7 @@ function Shop() {
               setSearchTerm('')
               setSelectedCategory('All')
             }}
-            className="mt-5 bg-brand-black px-6 py-3 text-sm font-semibold text-white hover:bg-brand-gold"
+            className="mt-5 bg-brand-black px-6 py-3 text-xs font-semibold text-white hover:bg-brand-gold sm:text-sm"
           >
             Clear Filters
           </button>

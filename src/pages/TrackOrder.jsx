@@ -70,14 +70,14 @@ function TrackOrder() {
     const normalized = status?.toLowerCase()
 
     if (normalized === 'delivered') {
-      return <CheckCircle size={24} />
+      return <CheckCircle size={20} />
     }
 
     if (normalized === 'shipped' || normalized === 'out for delivery') {
-      return <Truck size={24} />
+      return <Truck size={20} />
     }
 
-    return <Clock size={24} />
+    return <Clock size={20} />
   }
 
   const formatDate = (date) => {
@@ -94,33 +94,37 @@ function TrackOrder() {
   }
 
   return (
-    <div className="min-h-screen bg-[#F8F6F2] py-16 px-4">
-      <div className="max-w-3xl mx-auto">
+    <div className="min-h-screen bg-[#F8F6F2] px-3 py-10 sm:px-5 sm:py-16">
+      <div className="mx-auto w-full max-w-3xl">
 
-        <div className="text-center mb-10">
-          <div className="w-16 h-16 bg-[#171717] text-white rounded-full flex items-center justify-center mx-auto mb-5">
-            <Package size={30} />
+        {/* Page Heading */}
+        <div className="mb-7 text-center sm:mb-10">
+
+          <div className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-full bg-[#171717] text-white sm:h-16 sm:w-16">
+            <Package size={27} />
           </div>
 
-          <p className="text-[#B89B72] uppercase tracking-[4px] text-xs font-semibold mb-3">
+          <p className="mb-3 text-[10px] font-semibold uppercase tracking-[0.25em] text-[#B89B72] sm:text-xs sm:tracking-[4px]">
             Naher Bags
           </p>
 
-          <h1 className="text-3xl md:text-4xl font-bold text-[#171717] mb-3">
+          <h1 className="mb-3 text-2xl font-bold text-[#171717] sm:text-3xl md:text-4xl">
             Track Your Order
           </h1>
 
-          <p className="text-gray-500 max-w-md mx-auto">
+          <p className="mx-auto max-w-md text-xs leading-6 text-gray-500 sm:text-sm">
             Enter your order ID and phone number to check your order status.
           </p>
+
         </div>
 
-        <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 md:p-9">
+        {/* Tracking Form */}
+        <div className="rounded-xl border border-gray-100 bg-white p-4 shadow-sm sm:rounded-2xl sm:p-6 md:p-9">
 
-          <form onSubmit={handleTrackOrder} className="space-y-5">
+          <form onSubmit={handleTrackOrder} className="space-y-4 sm:space-y-5">
 
             <div>
-              <label className="block text-sm font-semibold text-gray-700 mb-2">
+              <label className="mb-2 block text-xs font-semibold text-gray-700 sm:text-sm">
                 Order ID
               </label>
 
@@ -129,13 +133,13 @@ function TrackOrder() {
                 value={orderId}
                 onChange={(e) => setOrderId(e.target.value.toUpperCase())}
                 placeholder="Example: NB..."
-                className="w-full border border-gray-200 rounded-lg px-4 py-3 outline-none focus:border-[#B89B72] transition"
+                className="w-full min-w-0 rounded-lg border border-gray-200 px-3 py-3 text-sm outline-none transition focus:border-[#B89B72] sm:px-4"
                 required
               />
             </div>
 
             <div>
-              <label className="block text-sm font-semibold text-gray-700 mb-2">
+              <label className="mb-2 block text-xs font-semibold text-gray-700 sm:text-sm">
                 Phone Number
               </label>
 
@@ -144,14 +148,15 @@ function TrackOrder() {
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
                 placeholder="01XXXXXXXXX"
-                className="w-full border border-gray-200 rounded-lg px-4 py-3 outline-none focus:border-[#B89B72] transition"
+                maxLength={11}
+                className="w-full min-w-0 rounded-lg border border-gray-200 px-3 py-3 text-sm outline-none transition focus:border-[#B89B72] sm:px-4"
                 required
               />
             </div>
 
             {error && (
-              <div className="flex items-start gap-2 bg-red-50 text-red-600 p-3 rounded-lg text-sm">
-                <AlertCircle size={18} className="shrink-0 mt-0.5" />
+              <div className="flex items-start gap-2 rounded-lg bg-red-50 p-3 text-xs text-red-600 sm:text-sm">
+                <AlertCircle size={18} className="mt-0.5 shrink-0" />
                 <p>{error}</p>
               </div>
             )}
@@ -159,13 +164,13 @@ function TrackOrder() {
             <button
               type="submit"
               disabled={loading}
-              className="w-full bg-[#171717] hover:bg-[#B89B72] text-white font-semibold py-3.5 rounded-lg transition flex items-center justify-center gap-2 disabled:opacity-60"
+              className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#171717] py-3.5 text-sm font-semibold text-white transition hover:bg-[#B89B72] disabled:cursor-not-allowed disabled:opacity-60 sm:py-4"
             >
               {loading ? (
                 'Checking Order...'
               ) : (
                 <>
-                  <Search size={19} />
+                  <Search size={18} />
                   Track Order
                 </>
               )}
@@ -174,50 +179,69 @@ function TrackOrder() {
           </form>
         </div>
 
+        {/* Order Details */}
         {order && (
-          <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 md:p-9 mt-7">
+          <div className="mt-5 rounded-xl border border-gray-100 bg-white p-4 shadow-sm sm:mt-7 sm:rounded-2xl sm:p-6 md:p-9">
 
-            <div className="flex items-center justify-between flex-wrap gap-3 border-b border-gray-100 pb-5 mb-5">
-              <div>
-                <p className="text-xs text-gray-500 mb-1">Order ID</p>
-                <h2 className="font-bold text-[#171717] break-all">
+            {/* Order ID and Status */}
+            <div className="mb-5 flex flex-col gap-4 border-b border-gray-100 pb-5 sm:flex-row sm:items-center sm:justify-between">
+
+              <div className="min-w-0">
+                <p className="mb-1 text-xs text-gray-500">
+                  Order ID
+                </p>
+
+                <h2 className="break-all text-sm font-bold text-[#171717] sm:text-base">
                   {order.orderId}
                 </h2>
               </div>
 
-              <div className="flex items-center gap-2 bg-[#F5F0E8] text-[#8C704D] px-4 py-2 rounded-full text-sm font-semibold">
+              <div className="flex w-fit items-center gap-2 rounded-full bg-[#F5F0E8] px-3 py-2 text-xs font-semibold text-[#8C704D] sm:px-4 sm:text-sm">
                 {getStatusIcon(order.status)}
                 {order.status}
               </div>
+
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 mb-7">
+            {/* Order Information */}
+            <div className="mb-6 grid grid-cols-1 gap-4 sm:mb-7 sm:grid-cols-2 sm:gap-5">
 
               <div>
-                <p className="text-xs text-gray-500 mb-1">Order Date</p>
-                <p className="font-semibold text-gray-800">
+                <p className="mb-1 text-xs text-gray-500">
+                  Order Date
+                </p>
+
+                <p className="text-sm font-semibold text-gray-800">
                   {formatDate(order.createdAt)}
                 </p>
               </div>
 
               <div>
-                <p className="text-xs text-gray-500 mb-1">Payment Method</p>
-                <p className="font-semibold text-gray-800">
+                <p className="mb-1 text-xs text-gray-500">
+                  Payment Method
+                </p>
+
+                <p className="text-sm font-semibold text-gray-800">
                   {order.paymentMethod}
                 </p>
               </div>
 
               <div>
-                <p className="text-xs text-gray-500 mb-1">Total Amount</p>
-                <p className="font-bold text-xl text-[#171717]">
+                <p className="mb-1 text-xs text-gray-500">
+                  Total Amount
+                </p>
+
+                <p className="text-xl font-bold text-[#171717]">
                   ৳{Number(order.total || 0).toLocaleString('en-BD')}
                 </p>
               </div>
 
             </div>
 
-            <div className="border-t border-gray-100 pt-6">
-              <h3 className="font-bold text-[#171717] mb-4 flex items-center gap-2">
+            {/* Ordered Products */}
+            <div className="border-t border-gray-100 pt-5 sm:pt-6">
+
+              <h3 className="mb-4 flex items-center gap-2 text-base font-bold text-[#171717] sm:text-lg">
                 <ShoppingBag size={19} />
                 Ordered Products
               </h3>
@@ -226,24 +250,26 @@ function TrackOrder() {
                 {(order.products || []).map((item, index) => (
                   <div
                     key={index}
-                    className="flex justify-between gap-4 bg-[#F8F6F2] p-4 rounded-lg"
+                    className="flex items-center justify-between gap-3 rounded-lg bg-[#F8F6F2] p-3 sm:gap-4 sm:p-4"
                   >
-                    <p className="font-medium text-gray-800">
+                    <p className="min-w-0 break-words text-xs font-medium text-gray-800 sm:text-sm">
                       {item.name || 'Product'}
                     </p>
 
-                    <p className="text-gray-600 whitespace-nowrap">
+                    <p className="shrink-0 text-xs text-gray-600 sm:text-sm">
                       Qty: {item.quantity}
                     </p>
                   </div>
                 ))}
               </div>
+
             </div>
 
           </div>
         )}
 
-        <p className="text-center text-xs text-gray-400 mt-7">
+        {/* Footer Note */}
+        <p className="mt-6 px-2 text-center text-[10px] leading-5 text-gray-400 sm:mt-7 sm:text-xs">
           Need help? Contact Naher Bags customer support.
         </p>
 

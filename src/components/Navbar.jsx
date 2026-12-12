@@ -8,6 +8,7 @@ import {
   Heart,
   X,
   LogOut,
+  LayoutDashboard,
 } from 'lucide-react'
 import { Link, useNavigate } from 'react-router-dom'
 import toast from 'react-hot-toast'
@@ -33,53 +34,72 @@ function Navbar() {
     { name: 'Contact', path: '/contact' },
   ]
 
+  const closeMobileMenu = () => {
+    setMobileMenuOpen(false)
+  }
+
   const handleSearch = (e) => {
     e.preventDefault()
 
     if (searchTerm.trim()) {
-      navigate(`/shop?search=${encodeURIComponent(searchTerm)}`)
+      navigate(`/shop?search=${encodeURIComponent(searchTerm.trim())}`)
       setSearchOpen(false)
       setSearchTerm('')
+      closeMobileMenu()
     }
   }
 
   const handleLogout = async () => {
-    await logout()
-    navigate('/')
-    setMobileMenuOpen(false)
+    try {
+      await logout()
+      navigate('/')
+      closeMobileMenu()
+      toast.success('Logged out successfully.')
+    } catch (error) {
+      toast.error('Logout failed. Please try again.')
+    }
   }
 
   return (
-    <header className="sticky top-0 z-50 bg-white shadow-sm">
+    <header className="sticky top-0 z-50 border-b border-gray-100 bg-white shadow-sm">
       <div className="container-width">
-        <div className="flex h-20 items-center justify-between gap-4">
 
-          {/* Mobile Menu */}
+        {/* Main Navbar */}
+        <div className="flex min-h-[72px] items-center justify-between gap-2 sm:min-h-[80px] sm:gap-4">
+
+          {/* Mobile Menu Button */}
           <button
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="text-brand-black md:hidden"
-            aria-label="Toggle menu"
+            className="shrink-0 text-brand-black transition hover:text-brand-gold md:hidden"
+            aria-label="Toggle navigation menu"
+            aria-expanded={mobileMenuOpen}
+            aria-controls="mobile-navigation"
           >
-            {mobileMenuOpen ? <X size={25} /> : <Menu size={25} />}
+            {mobileMenuOpen ? <X size={24} /> : <Menu size={24} />}
           </button>
 
           {/* Logo */}
-          <Link to="/" className="shrink-0">
-            <h1 className="text-2xl font-bold tracking-[3px] text-brand-black">
+          <Link
+            to="/"
+            onClick={closeMobileMenu}
+            className="shrink-0"
+          >
+            <h1 className="whitespace-nowrap text-xl font-bold tracking-[2px] text-brand-black sm:text-2xl sm:tracking-[3px]">
               NAHER <span className="text-brand-gold">BAGS</span>
             </h1>
-            <p className="mt-1 text-center text-[9px] tracking-[4px] text-gray-500">
+
+            <p className="mt-1 text-center text-[8px] tracking-[3px] text-gray-500 sm:text-[9px] sm:tracking-[4px]">
               CARRY YOUR STYLE
             </p>
           </Link>
 
           {/* Desktop Navigation */}
-          <nav className="hidden items-center gap-6 lg:flex">
+          <nav className="hidden items-center gap-4 lg:flex xl:gap-6">
             {navLinks.map((link) => (
               <Link
                 key={link.name}
                 to={link.path}
-                className="text-sm font-medium text-gray-600 transition hover:text-brand-gold"
+                className="whitespace-nowrap text-sm font-medium text-gray-600 transition hover:text-brand-gold"
               >
                 {link.name}
               </Link>
@@ -87,24 +107,29 @@ function Navbar() {
           </nav>
 
           {/* Right Side Icons */}
-          <div className="flex items-center gap-4">
+          <div className="flex shrink-0 items-center gap-3 sm:gap-4">
 
             {/* Search */}
             <button
               onClick={() => setSearchOpen(!searchOpen)}
               className="text-brand-black transition hover:text-brand-gold"
               aria-label="Search"
+              aria-expanded={searchOpen}
             >
-              <Search size={21} />
+              {searchOpen ? <X size={21} /> : <Search size={21} />}
             </button>
 
-            {/* Account */}
+            {/* Desktop Account */}
             {!loading && (
               user ? (
                 <div className="hidden items-center gap-2 sm:flex">
-                  <span className="max-w-24 truncate text-xs font-medium text-brand-black">
+                  <Link
+                    to="/dashboard"
+                    className="max-w-28 truncate text-xs font-medium text-brand-black transition hover:text-brand-gold"
+                    title="My Account"
+                  >
                     {user.displayName || user.email?.split('@')[0]}
-                  </span>
+                  </Link>
 
                   <button
                     onClick={handleLogout}
@@ -112,14 +137,14 @@ function Navbar() {
                     aria-label="Logout"
                     title="Logout"
                   >
-                    <LogOut size={21} />
+                    <LogOut size={20} />
                   </button>
                 </div>
               ) : (
                 <button
                   onClick={() => navigate('/login')}
                   className="hidden text-brand-black transition hover:text-brand-gold sm:block"
-                  aria-label="Account"
+                  aria-label="Login"
                   title="Login"
                 >
                   <UserRound size={21} />
@@ -132,6 +157,7 @@ function Navbar() {
               onClick={() => toast('Wishlist feature coming soon!')}
               className="hidden text-brand-black transition hover:text-brand-gold sm:block"
               aria-label="Wishlist"
+              title="Wishlist"
             >
               <Heart size={21} />
             </button>
@@ -142,7 +168,7 @@ function Navbar() {
               className="relative text-brand-black transition hover:text-brand-gold"
               aria-label="Shopping cart"
             >
-              <ShoppingBag size={23} />
+              <ShoppingBag size={22} />
 
               {cartCount > 0 && (
                 <span className="absolute -right-2 -top-2 flex h-5 min-w-5 items-center justify-center rounded-full bg-brand-gold px-1 text-[10px] font-bold text-white">
@@ -165,13 +191,13 @@ function Navbar() {
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 placeholder="Search bags..."
-                className="w-full border border-gray-200 px-4 py-3 text-sm outline-none focus:border-brand-gold"
+                className="min-w-0 flex-1 border border-gray-200 px-3 py-3 text-sm outline-none focus:border-brand-gold sm:px-4"
                 autoFocus
               />
 
               <button
                 type="submit"
-                className="bg-brand-black px-5 text-white transition hover:bg-brand-gold"
+                className="shrink-0 bg-brand-black px-4 text-sm font-medium text-white transition hover:bg-brand-gold sm:px-6"
               >
                 Search
               </button>
@@ -181,45 +207,76 @@ function Navbar() {
 
         {/* Mobile Navigation */}
         {mobileMenuOpen && (
-          <nav className="border-t border-gray-100 py-4 md:hidden">
+          <nav
+            id="mobile-navigation"
+            className="border-t border-gray-100 py-4 md:hidden"
+          >
+            {/* Navigation Links */}
             {navLinks.map((link) => (
               <Link
                 key={link.name}
                 to={link.path}
-                onClick={() => setMobileMenuOpen(false)}
-                className="block border-b border-gray-100 px-2 py-3 text-sm font-medium text-gray-600 hover:text-brand-gold"
+                onClick={closeMobileMenu}
+                className="block border-b border-gray-100 px-3 py-3 text-sm font-medium text-gray-600 transition hover:bg-brand-cream hover:text-brand-gold"
               >
                 {link.name}
               </Link>
             ))}
 
-            <Link
-              to="/cart"
-              onClick={() => setMobileMenuOpen(false)}
-              className="block border-b border-gray-100 px-2 py-3 text-sm font-medium text-gray-600 hover:text-brand-gold"
-            >
-              Shopping Cart
-            </Link>
-
+            {/* Customer Account */}
             {!loading && (
               user ? (
-                <button
-                  onClick={handleLogout}
-                  className="flex w-full items-center gap-2 px-2 py-3 text-sm font-medium text-red-600"
-                >
-                  <LogOut size={18} />
-                  Logout
-                </button>
+                <>
+                  <Link
+                    to="/dashboard"
+                    onClick={closeMobileMenu}
+                    className="flex items-center gap-3 border-b border-gray-100 px-3 py-3 text-sm font-medium text-gray-700 hover:text-brand-gold"
+                  >
+                    <LayoutDashboard size={18} />
+                    My Account
+                  </Link>
+
+                  <button
+                    onClick={handleLogout}
+                    className="flex w-full items-center gap-3 px-3 py-3 text-sm font-medium text-red-600 transition hover:bg-red-50"
+                  >
+                    <LogOut size={18} />
+                    Logout
+                  </button>
+                </>
               ) : (
                 <Link
                   to="/login"
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="block px-2 py-3 text-sm font-medium text-brand-gold"
+                  onClick={closeMobileMenu}
+                  className="flex items-center gap-3 border-b border-gray-100 px-3 py-3 text-sm font-medium text-brand-gold"
                 >
+                  <UserRound size={18} />
                   Login / Register
                 </Link>
               )
             )}
+
+            {/* Shopping Cart */}
+            <Link
+              to="/cart"
+              onClick={closeMobileMenu}
+              className="flex items-center gap-3 px-3 py-3 text-sm font-medium text-gray-600 hover:text-brand-gold"
+            >
+              <ShoppingBag size={18} />
+              Shopping Cart ({cartCount})
+            </Link>
+
+            {/* Wishlist */}
+            <button
+              onClick={() => {
+                toast('Wishlist feature coming soon!')
+                closeMobileMenu()
+              }}
+              className="flex w-full items-center gap-3 px-3 py-3 text-left text-sm font-medium text-gray-600 hover:text-brand-gold"
+            >
+              <Heart size={18} />
+              Wishlist
+            </button>
           </nav>
         )}
       </div>

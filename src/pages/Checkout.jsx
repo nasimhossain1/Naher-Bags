@@ -8,17 +8,15 @@ import {
   Truck,
   ShieldCheck,
 } from 'lucide-react'
-import { addDoc, collection } from 'firebase/firestore'
 import toast from 'react-hot-toast'
 
 import { useCart } from '../context/CartContext'
 import { useAuth } from '../context/AuthContext'
-import { db } from '../firebase/firebase.config'
 
 function Checkout() {
   const navigate = useNavigate()
 
-  const { cartItems, cartTotal } = useCart()
+  const { cartItems, cartTotal, clearCart } = useCart()
   const { user } = useAuth()
 
   const [loading, setLoading] = useState(false)
@@ -57,7 +55,7 @@ function Checkout() {
     }
 
     if (cartItems.length === 0) {
-      toast.error('Your cart is empty')
+      toast.error('Your cart is empty.')
       navigate('/shop')
       return
     }
@@ -65,44 +63,73 @@ function Checkout() {
     const phoneRegex = /^01[3-9]\d{8}$/
 
     if (!phoneRegex.test(formData.phone.trim())) {
-      toast.error('Enter a valid 11-digit Bangladesh phone number')
+      toast.error('Enter a valid 11-digit Bangladesh phone number.')
+      return
+    }
+
+    if (
+      !formData.name.trim() ||
+      !formData.district.trim() ||
+      !formData.city.trim() ||
+      !formData.address.trim()
+    ) {
+      toast.error('Please complete all required delivery information.')
       return
     }
 
     setLoading(true)
 
-    const order = {
-      orderId: `NB${crypto.randomUUID().replaceAll('-', '').toUpperCase()}`,
-      userId: user.uid,
-      customer: {
-        ...formData,
-        email: formData.email.trim() || user.email || '',
-      },
-      products: cartItems,
-      deliveryArea,
-      deliveryCharge,
-      subtotal: cartTotal,
-      total: grandTotal,
-      paymentMethod: 'Cash on Delivery',
-      status: 'Pending',
-      createdAt: new Date().toISOString(),
-    }
-
     try {
-      const orderRef = await addDoc(
-        collection(db, 'orders'),
-        order,
+      const token = await user.getIdToken()
+
+      const products = cartItems.map((item) => ({
+        id: item.id || item.firestoreId,
+        quantity: Number(item.quantity),
+      }))
+
+      if (products.some((item) => !item.id)) {
+        throw new Error('A product in your cart has an invalid ID.')
+      }
+
+      const response = await fetch(
+        '/.netlify/functions/place-order',
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({
+            customer: {
+              ...formData,
+              name: formData.name.trim(),
+              phone: formData.phone.trim(),
+              email: formData.email.trim() || user.email || '',
+              district: formData.district.trim(),
+              city: formData.city.trim(),
+              address: formData.address.trim(),
+              note: formData.note.trim(),
+            },
+            products,
+            deliveryArea,
+          }),
+        },
       )
 
-      const savedOrder = {
-        ...order,
-        firestoreId: orderRef.id,
+      const result = await response.json()
+
+      if (!response.ok || !result.success) {
+        throw new Error(
+          result.message || 'Could not place your order.',
+        )
       }
 
       localStorage.setItem(
         'naher-bags-last-order',
-        JSON.stringify(savedOrder),
+        JSON.stringify(result.order),
       )
+
+      clearCart()
 
       toast.success('Your order has been placed successfully!')
 
@@ -110,11 +137,9 @@ function Checkout() {
     } catch (error) {
       console.error('Order placement error:', error)
 
-      if (error.code === 'permission-denied') {
-        toast.error('Permission denied. Please check your login and Firebase rules.')
-      } else {
-        toast.error('Could not place your order. Please try again.')
-      }
+      toast.error(
+        error.message || 'Could not place your order. Please try again.',
+      )
     } finally {
       setLoading(false)
     }
@@ -122,23 +147,23 @@ function Checkout() {
 
   if (cartItems.length === 0) {
     return (
-      <div className="container-width py-24 text-center">
+      <div className="container-width flex min-h-[65vh] flex-col items-center justify-center py-12 text-center sm:py-24">
         <ShoppingBag
-          size={50}
-          className="mx-auto text-brand-gold"
+          size={45}
+          className="text-brand-gold sm:h-[50px] sm:w-[50px]"
         />
 
-        <h2 className="mt-5 text-2xl font-bold">
+        <h2 className="mt-5 text-xl font-bold sm:text-2xl">
           Your Cart is Empty
         </h2>
 
-        <p className="mt-2 text-gray-500">
+        <p className="mt-2 text-sm text-gray-500">
           Add some products before checkout.
         </p>
 
         <button
           onClick={() => navigate('/shop')}
-          className="mt-6 bg-brand-black px-7 py-3 text-white hover:bg-brand-gold"
+          className="mt-6 bg-brand-black px-7 py-3 text-sm text-white transition hover:bg-brand-gold"
         >
           Shop Now
         </button>
@@ -147,39 +172,42 @@ function Checkout() {
   }
 
   return (
-    <section className="container-width min-h-screen py-12">
-      <div className="mb-10">
-        <p className="text-sm font-semibold uppercase tracking-[3px] text-brand-gold">
+    <section className="container-width min-h-screen py-7 sm:py-12">
+
+      {/* Page Heading */}
+      <div className="mb-7 sm:mb-10">
+        <p className="text-[10px] font-semibold uppercase tracking-[0.25em] text-brand-gold sm:text-sm sm:tracking-[3px]">
           Complete Your Purchase
         </p>
 
-        <h1 className="mt-3 text-3xl font-bold text-brand-black md:text-4xl">
+        <h1 className="mt-2 text-2xl font-bold text-brand-black sm:mt-3 sm:text-3xl md:text-4xl">
           Checkout
         </h1>
 
-        <p className="mt-3 text-gray-500">
+        <p className="mt-2 text-xs leading-6 text-gray-500 sm:mt-3 sm:text-sm">
           Enter your delivery information to place your order.
         </p>
       </div>
 
       <form onSubmit={handleSubmit}>
-        <div className="grid grid-cols-1 items-start gap-10 lg:grid-cols-3">
+        <div className="grid grid-cols-1 items-start gap-6 sm:gap-10 lg:grid-cols-3">
 
           {/* Customer Information */}
-          <div className="space-y-7 lg:col-span-2">
+          <div className="min-w-0 space-y-5 sm:space-y-7 lg:col-span-2">
 
-            <div className="border border-gray-200 p-6">
-              <div className="mb-6 flex items-center gap-3">
-                <User className="text-brand-gold" size={23} />
+            <div className="border border-gray-200 p-4 sm:p-6">
+              <div className="mb-5 flex items-center gap-3 sm:mb-6">
+                <User className="shrink-0 text-brand-gold" size={21} />
 
-                <h2 className="text-xl font-bold">
+                <h2 className="text-lg font-bold sm:text-xl">
                   Customer Information
                 </h2>
               </div>
 
-              <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5">
+
                 <div className="sm:col-span-2">
-                  <label className="mb-2 block text-sm font-semibold">
+                  <label className="mb-2 block text-xs font-semibold sm:text-sm">
                     Full Name *
                   </label>
 
@@ -190,12 +218,12 @@ function Checkout() {
                     onChange={handleChange}
                     placeholder="Enter your full name"
                     required
-                    className="w-full border border-gray-200 px-4 py-3 outline-none focus:border-brand-gold"
+                    className="w-full min-w-0 border border-gray-200 px-3 py-3 text-sm outline-none transition focus:border-brand-gold sm:px-4"
                   />
                 </div>
 
                 <div>
-                  <label className="mb-2 block text-sm font-semibold">
+                  <label className="mb-2 block text-xs font-semibold sm:text-sm">
                     Mobile Number *
                   </label>
 
@@ -207,12 +235,12 @@ function Checkout() {
                     placeholder="01XXXXXXXXX"
                     maxLength={11}
                     required
-                    className="w-full border border-gray-200 px-4 py-3 outline-none focus:border-brand-gold"
+                    className="w-full min-w-0 border border-gray-200 px-3 py-3 text-sm outline-none transition focus:border-brand-gold sm:px-4"
                   />
                 </div>
 
                 <div>
-                  <label className="mb-2 block text-sm font-semibold">
+                  <label className="mb-2 block text-xs font-semibold sm:text-sm">
                     Email Address (Optional)
                   </label>
 
@@ -222,30 +250,33 @@ function Checkout() {
                     value={formData.email}
                     onChange={handleChange}
                     placeholder="example@email.com"
-                    className="w-full border border-gray-200 px-4 py-3 outline-none focus:border-brand-gold"
+                    className="w-full min-w-0 border border-gray-200 px-3 py-3 text-sm outline-none transition focus:border-brand-gold sm:px-4"
                   />
                 </div>
+
               </div>
             </div>
 
             {/* Delivery Information */}
-            <div className="border border-gray-200 p-6">
-              <div className="mb-6 flex items-center gap-3">
-                <MapPin className="text-brand-gold" size={23} />
+            <div className="border border-gray-200 p-4 sm:p-6">
+              <div className="mb-5 flex items-center gap-3 sm:mb-6">
+                <MapPin className="shrink-0 text-brand-gold" size={21} />
 
-                <h2 className="text-xl font-bold">
+                <h2 className="text-lg font-bold sm:text-xl">
                   Delivery Address
                 </h2>
               </div>
 
-              <div className="space-y-5">
+              <div className="space-y-4 sm:space-y-5">
+
                 <div>
-                  <label className="mb-2 block text-sm font-semibold">
+                  <label className="mb-2 block text-xs font-semibold sm:text-sm">
                     Delivery Area *
                   </label>
 
                   <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                    <label className={`flex cursor-pointer items-center gap-3 border p-4 ${
+
+                    <label className={`flex cursor-pointer items-center gap-3 border p-3 transition sm:p-4 ${
                       deliveryArea === 'inside'
                         ? 'border-brand-gold bg-brand-cream'
                         : 'border-gray-200'
@@ -256,14 +287,15 @@ function Checkout() {
                         value="inside"
                         checked={deliveryArea === 'inside'}
                         onChange={() => setDeliveryArea('inside')}
+                        className="accent-brand-gold"
                       />
 
-                      <span className="text-sm font-medium">
+                      <span className="text-xs font-medium sm:text-sm">
                         Inside Dhaka — ৳70
                       </span>
                     </label>
 
-                    <label className={`flex cursor-pointer items-center gap-3 border p-4 ${
+                    <label className={`flex cursor-pointer items-center gap-3 border p-3 transition sm:p-4 ${
                       deliveryArea === 'outside'
                         ? 'border-brand-gold bg-brand-cream'
                         : 'border-gray-200'
@@ -274,18 +306,21 @@ function Checkout() {
                         value="outside"
                         checked={deliveryArea === 'outside'}
                         onChange={() => setDeliveryArea('outside')}
+                        className="accent-brand-gold"
                       />
 
-                      <span className="text-sm font-medium">
+                      <span className="text-xs font-medium sm:text-sm">
                         Outside Dhaka — ৳130
                       </span>
                     </label>
+
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5">
+
                   <div>
-                    <label className="mb-2 block text-sm font-semibold">
+                    <label className="mb-2 block text-xs font-semibold sm:text-sm">
                       District *
                     </label>
 
@@ -296,12 +331,12 @@ function Checkout() {
                       onChange={handleChange}
                       placeholder="e.g. Dhaka"
                       required
-                      className="w-full border border-gray-200 px-4 py-3 outline-none focus:border-brand-gold"
+                      className="w-full min-w-0 border border-gray-200 px-3 py-3 text-sm outline-none transition focus:border-brand-gold sm:px-4"
                     />
                   </div>
 
                   <div>
-                    <label className="mb-2 block text-sm font-semibold">
+                    <label className="mb-2 block text-xs font-semibold sm:text-sm">
                       City / Area *
                     </label>
 
@@ -312,13 +347,14 @@ function Checkout() {
                       onChange={handleChange}
                       placeholder="e.g. Savar"
                       required
-                      className="w-full border border-gray-200 px-4 py-3 outline-none focus:border-brand-gold"
+                      className="w-full min-w-0 border border-gray-200 px-3 py-3 text-sm outline-none transition focus:border-brand-gold sm:px-4"
                     />
                   </div>
+
                 </div>
 
                 <div>
-                  <label className="mb-2 block text-sm font-semibold">
+                  <label className="mb-2 block text-xs font-semibold sm:text-sm">
                     Full Address *
                   </label>
 
@@ -329,12 +365,12 @@ function Checkout() {
                     placeholder="House number, road, area, landmark..."
                     rows={3}
                     required
-                    className="w-full border border-gray-200 px-4 py-3 outline-none focus:border-brand-gold"
+                    className="w-full min-w-0 resize-y border border-gray-200 px-3 py-3 text-sm outline-none transition focus:border-brand-gold sm:px-4"
                   />
                 </div>
 
                 <div>
-                  <label className="mb-2 block text-sm font-semibold">
+                  <label className="mb-2 block text-xs font-semibold sm:text-sm">
                     Order Note (Optional)
                   </label>
 
@@ -344,28 +380,29 @@ function Checkout() {
                     onChange={handleChange}
                     placeholder="Any special instructions?"
                     rows={2}
-                    className="w-full border border-gray-200 px-4 py-3 outline-none focus:border-brand-gold"
+                    className="w-full min-w-0 resize-y border border-gray-200 px-3 py-3 text-sm outline-none transition focus:border-brand-gold sm:px-4"
                   />
                 </div>
+
               </div>
             </div>
 
             {/* Payment Method */}
-            <div className="border border-gray-200 p-6">
-              <div className="mb-5 flex items-center gap-3">
-                <ShieldCheck className="text-brand-gold" size={23} />
+            <div className="border border-gray-200 p-4 sm:p-6">
+              <div className="mb-4 flex items-center gap-3 sm:mb-5">
+                <ShieldCheck className="shrink-0 text-brand-gold" size={21} />
 
-                <h2 className="text-xl font-bold">
+                <h2 className="text-lg font-bold sm:text-xl">
                   Payment Method
                 </h2>
               </div>
 
-              <div className="border border-brand-gold bg-brand-cream p-5">
+              <div className="border border-brand-gold bg-brand-cream p-4 sm:p-5">
                 <label className="flex cursor-pointer items-center gap-3">
-                  <input type="radio" checked readOnly />
+                  <input type="radio" checked readOnly className="accent-brand-gold" />
 
                   <div>
-                    <p className="font-semibold">
+                    <p className="text-sm font-semibold">
                       Cash on Delivery
                     </p>
 
@@ -376,21 +413,23 @@ function Checkout() {
                 </label>
               </div>
             </div>
+
           </div>
 
           {/* Order Summary */}
-          <div className="border border-gray-200 p-6 lg:sticky lg:top-24">
-            <h2 className="text-xl font-bold">
+          <div className="border border-gray-200 p-4 sm:p-6 lg:sticky lg:top-24">
+
+            <h2 className="text-lg font-bold sm:text-xl">
               Your Order
             </h2>
 
-            <div className="mt-6 space-y-4">
+            <div className="mt-5 space-y-4 sm:mt-6">
               {cartItems.map((item) => (
                 <div
-                  key={item.id}
-                  className="flex justify-between gap-3 text-sm"
+                  key={item.id || item.firestoreId}
+                  className="flex justify-between gap-3 text-xs sm:text-sm"
                 >
-                  <span className="text-gray-600">
+                  <span className="min-w-0 text-gray-600">
                     {item.name} × {item.quantity}
                   </span>
 
@@ -401,26 +440,36 @@ function Checkout() {
               ))}
             </div>
 
-            <div className="mt-6 space-y-4 border-t border-gray-100 pt-5">
-              <div className="flex justify-between text-sm">
-                <span className="text-gray-500">Subtotal</span>
+            <div className="mt-5 space-y-4 border-t border-gray-100 pt-5 sm:mt-6">
+
+              <div className="flex justify-between gap-3 text-xs sm:text-sm">
+                <span className="text-gray-500">
+                  Subtotal (estimated)
+                </span>
+
                 <span className="font-semibold">
                   ৳{cartTotal.toLocaleString('en-BD')}
                 </span>
               </div>
 
-              <div className="flex justify-between text-sm">
-                <span className="text-gray-500">Delivery Charge</span>
+              <div className="flex justify-between gap-3 text-xs sm:text-sm">
+                <span className="text-gray-500">
+                  Delivery Charge
+                </span>
+
                 <span className="font-semibold">
                   ৳{deliveryCharge}
                 </span>
               </div>
+
             </div>
 
-            <div className="mt-5 flex justify-between border-t border-gray-100 pt-5">
-              <span className="font-bold">Grand Total</span>
+            <div className="mt-5 flex justify-between gap-3 border-t border-gray-100 pt-5">
+              <span className="text-sm font-bold">
+                Estimated Total
+              </span>
 
-              <span className="text-xl font-bold">
+              <span className="text-lg font-bold">
                 ৳{grandTotal.toLocaleString('en-BD')}
               </span>
             </div>
@@ -428,17 +477,20 @@ function Checkout() {
             <button
               type="submit"
               disabled={loading}
-              className="mt-7 flex w-full items-center justify-center gap-2 bg-brand-black px-5 py-4 font-semibold text-white transition hover:bg-brand-gold disabled:cursor-not-allowed disabled:opacity-60"
+              className="mt-6 flex w-full items-center justify-center gap-2 bg-brand-black px-4 py-3.5 text-sm font-semibold text-white transition hover:bg-brand-gold disabled:cursor-not-allowed disabled:opacity-60 sm:mt-7 sm:py-4"
             >
-              <ShoppingBag size={19} />
+              <ShoppingBag size={18} />
+
               {loading ? 'Placing Order...' : 'Place Order'}
             </button>
 
-            <p className="mt-4 text-center text-xs text-gray-400">
+            <p className="mt-4 text-center text-[10px] leading-5 text-gray-400 sm:text-xs">
               <Truck size={14} className="mr-1 inline" />
               Delivery charge depends on your location.
             </p>
+
           </div>
+
         </div>
       </form>
     </section>

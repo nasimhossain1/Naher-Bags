@@ -55,20 +55,24 @@ function ProductDetails() {
 
   if (loading) {
     return (
-      <div className="container-width py-24 text-center">
-        <p className="text-gray-500">Loading product details...</p>
+      <div className="container-width py-20 text-center sm:py-24">
+        <p className="text-sm text-gray-500">
+          Loading product details...
+        </p>
       </div>
     )
   }
 
   if (!product) {
     return (
-      <div className="container-width py-24 text-center">
-        <h2 className="text-2xl font-bold">Product Not Found</h2>
+      <div className="container-width py-20 text-center sm:py-24">
+        <h2 className="text-xl font-bold sm:text-2xl">
+          Product Not Found
+        </h2>
 
         <button
           onClick={() => navigate('/shop')}
-          className="mt-5 bg-brand-black px-6 py-3 text-white"
+          className="mt-5 bg-brand-black px-6 py-3 text-sm text-white transition hover:bg-brand-gold"
         >
           Back to Shop
         </button>
@@ -78,15 +82,21 @@ function ProductDetails() {
 
   const price = Number(product.price || 0)
   const oldPrice = Number(product.oldPrice || 0)
-  const stock = Number(product.stock || 0)
+  const stock = Math.max(0, Number(product.stock) || 0)
+  const inStock = stock > 0
 
   const discount = oldPrice > price
     ? Math.round(((oldPrice - price) / oldPrice) * 100)
     : 0
 
   const handleAddToCart = () => {
-    if (stock < 1) {
+    if (!inStock) {
       toast.error('This product is out of stock')
+      return
+    }
+
+    if (quantity > stock) {
+      toast.error('Not enough stock available')
       return
     }
 
@@ -95,8 +105,13 @@ function ProductDetails() {
   }
 
   const handleBuyNow = () => {
-    if (stock < 1) {
+    if (!inStock) {
       toast.error('This product is out of stock')
+      return
+    }
+
+    if (quantity > stock) {
+      toast.error('Not enough stock available')
       return
     }
 
@@ -105,41 +120,61 @@ function ProductDetails() {
   }
 
   return (
-    <section className="container-width py-12">
+    <section className="container-width py-6 sm:py-10 md:py-12">
 
+      {/* Back Button */}
       <button
         onClick={() => navigate('/shop')}
-        className="mb-8 flex items-center gap-2 text-sm text-gray-600 hover:text-brand-gold"
+        className="mb-5 flex items-center gap-2 text-xs text-gray-600 transition hover:text-brand-gold sm:mb-8 sm:text-sm"
       >
-        <ArrowLeft size={18} />
+        <ArrowLeft size={17} />
         Back to Shop
       </button>
 
-      <div className="grid grid-cols-1 gap-10 md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-7 sm:gap-10 md:grid-cols-2">
 
         {/* Product Image */}
-        <div className="overflow-hidden bg-brand-cream">
+        <div className="relative h-[320px] overflow-hidden bg-brand-cream sm:h-[450px] md:sticky md:top-24 md:h-[480px]">
           <img
             src={product.image}
             alt={product.name}
-            className="h-[450px] w-full object-cover"
+            className={`h-full w-full object-cover transition ${
+              !inStock ? 'opacity-60' : ''
+            }`}
           />
+
+          <span
+            className={`absolute left-3 top-3 px-3 py-2 text-xs font-semibold sm:left-4 sm:top-4 sm:px-4 sm:text-sm ${
+              inStock
+                ? 'bg-green-100 text-green-700'
+                : 'bg-red-100 text-red-700'
+            }`}
+          >
+            {inStock ? 'In Stock' : 'Out of Stock'}
+          </span>
+
+          {discount > 0 && (
+            <span className="absolute right-3 top-3 bg-red-500 px-3 py-2 text-xs font-semibold text-white sm:right-4 sm:top-4 sm:text-sm">
+              {discount}% OFF
+            </span>
+          )}
         </div>
 
         {/* Product Information */}
-        <div>
+        <div className="min-w-0">
 
-          <p className="text-sm uppercase tracking-widest text-brand-gold">
+          <p className="text-xs uppercase tracking-widest text-brand-gold sm:text-sm">
             {product.category}
           </p>
 
-          <h1 className="mt-3 text-3xl font-semibold text-brand-black">
+          <h1 className="mt-2 text-2xl font-semibold leading-snug text-brand-black sm:mt-3 sm:text-3xl">
             {product.name}
           </h1>
 
-          <div className="mt-4 flex items-center gap-2">
+          {/* Rating */}
+          <div className="mt-3 flex items-center gap-2 sm:mt-4">
             <Star
-              size={18}
+              size={17}
               className="fill-yellow-400 text-yellow-400"
             />
 
@@ -147,25 +182,25 @@ function ProductDetails() {
               {product.rating || 4.5}
             </span>
 
-            <span className="text-sm text-gray-400">
+            <span className="text-xs text-gray-400 sm:text-sm">
               Customer Rating
             </span>
           </div>
 
           {/* Price */}
-          <div className="mt-6 flex flex-wrap items-center gap-3">
+          <div className="mt-5 flex flex-wrap items-center gap-2 sm:mt-6 sm:gap-3">
 
-            <span className="text-3xl font-bold text-brand-black">
+            <span className="text-2xl font-bold text-brand-black sm:text-3xl">
               ৳{price.toLocaleString('en-BD')}
             </span>
 
             {oldPrice > price && (
               <>
-                <span className="text-lg text-gray-400 line-through">
+                <span className="text-base text-gray-400 line-through sm:text-lg">
                   ৳{oldPrice.toLocaleString('en-BD')}
                 </span>
 
-                <span className="bg-red-100 px-3 py-1 text-sm font-semibold text-red-600">
+                <span className="bg-red-100 px-2.5 py-1 text-xs font-semibold text-red-600 sm:px-3 sm:text-sm">
                   {discount}% OFF
                 </span>
               </>
@@ -174,12 +209,12 @@ function ProductDetails() {
           </div>
 
           {/* Description */}
-          <p className="mt-6 leading-7 text-gray-600">
+          <p className="mt-5 text-sm leading-7 text-gray-600 sm:mt-6">
             {product.description || 'Discover the quality and style of this Naher Bags product.'}
           </p>
 
           {/* Product Information */}
-          <div className="mt-6 space-y-3 border-y border-gray-100 py-5 text-sm">
+          <div className="mt-5 space-y-3 border-y border-gray-100 py-4 text-xs sm:mt-6 sm:py-5 sm:text-sm">
 
             <p>
               <strong>Color:</strong> {product.color || 'Not specified'}
@@ -189,17 +224,22 @@ function ProductDetails() {
               <strong>Material:</strong> {product.material || 'Not specified'}
             </p>
 
-            <p>
-              <strong>Availability:</strong>{' '}
-              {stock > 0
-                ? `${stock} items in stock`
-                : 'Out of stock'}
-            </p>
+            <div className="flex flex-wrap items-center gap-2">
+              <strong>Availability:</strong>
+
+              <span
+                className={`font-semibold ${
+                  inStock ? 'text-green-600' : 'text-red-600'
+                }`}
+              >
+                {inStock ? `${stock} items in stock` : 'Out of stock'}
+              </span>
+            </div>
 
           </div>
 
           {/* Quantity */}
-          <div className="mt-6">
+          <div className="mt-5 sm:mt-6">
 
             <p className="mb-3 text-sm font-semibold">
               Quantity
@@ -209,20 +249,22 @@ function ProductDetails() {
 
               <button
                 onClick={() => setQuantity((q) => Math.max(1, q - 1))}
-                disabled={quantity <= 1}
-                className="p-3 disabled:opacity-40"
+                disabled={quantity <= 1 || !inStock}
+                aria-label="Decrease quantity"
+                className="p-3 transition hover:bg-gray-100 disabled:opacity-40"
               >
                 <Minus size={16} />
               </button>
 
-              <span className="min-w-12 text-center">
+              <span className="min-w-12 text-center text-sm">
                 {quantity}
               </span>
 
               <button
                 onClick={() => setQuantity((q) => Math.min(stock, q + 1))}
-                disabled={quantity >= stock}
-                className="p-3 disabled:opacity-40"
+                disabled={!inStock || quantity >= stock}
+                aria-label="Increase quantity"
+                className="p-3 transition hover:bg-gray-100 disabled:opacity-40"
               >
                 <Plus size={16} />
               </button>
@@ -231,21 +273,21 @@ function ProductDetails() {
           </div>
 
           {/* Buttons */}
-          <div className="mt-8 grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div className="mt-6 grid grid-cols-1 gap-3 sm:mt-8 sm:grid-cols-2">
 
             <button
               onClick={handleAddToCart}
-              disabled={stock < 1}
-              className="flex items-center justify-center gap-2 bg-brand-black px-5 py-4 font-semibold text-white transition hover:bg-brand-gold disabled:cursor-not-allowed disabled:opacity-50"
+              disabled={!inStock}
+              className="flex items-center justify-center gap-2 bg-brand-black px-4 py-3.5 text-sm font-semibold text-white transition hover:bg-brand-gold disabled:cursor-not-allowed disabled:opacity-50 sm:py-4"
             >
-              <ShoppingBag size={19} />
-              Add to Cart
+              <ShoppingBag size={18} />
+              {inStock ? 'Add to Cart' : 'Out of Stock'}
             </button>
 
             <button
               onClick={handleBuyNow}
-              disabled={stock < 1}
-              className="bg-brand-gold px-5 py-4 font-semibold text-white transition hover:bg-brand-black disabled:cursor-not-allowed disabled:opacity-50"
+              disabled={!inStock}
+              className="bg-brand-gold px-4 py-3.5 text-sm font-semibold text-white transition hover:bg-brand-black disabled:cursor-not-allowed disabled:opacity-50 sm:py-4"
             >
               Buy Now
             </button>
@@ -253,20 +295,20 @@ function ProductDetails() {
           </div>
 
           {/* Delivery Information */}
-          <div className="mt-8 space-y-4 border-t border-gray-100 pt-6">
+          <div className="mt-7 space-y-4 border-t border-gray-100 pt-5 sm:mt-8 sm:pt-6">
 
             <div className="flex items-center gap-3">
-              <Truck className="text-brand-gold" size={22} />
+              <Truck className="shrink-0 text-brand-gold" size={21} />
 
-              <span className="text-sm text-gray-600">
+              <span className="text-xs leading-6 text-gray-600 sm:text-sm">
                 Delivery available across Bangladesh
               </span>
             </div>
 
             <div className="flex items-center gap-3">
-              <ShieldCheck className="text-brand-gold" size={22} />
+              <ShieldCheck className="shrink-0 text-brand-gold" size={21} />
 
-              <span className="text-sm text-gray-600">
+              <span className="text-xs leading-6 text-gray-600 sm:text-sm">
                 Quality products and customer support
               </span>
             </div>
