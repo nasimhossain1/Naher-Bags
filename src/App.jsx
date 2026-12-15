@@ -34,6 +34,8 @@ import Login from './pages/Login'
 import ForgotPassword from './pages/ForgotPassword'
 import Dashboard from './pages/Dashboard'
 import TrackOrder from './pages/TrackOrder'
+import About from './pages/About'
+import Contact from './pages/Contact'
 
 // Admin Pages
 import AdminDashboard from './admin/pages/AdminDashboard'
@@ -293,6 +295,9 @@ function App() {
         <Route path="order-success" element={<OrderSuccess />} />
 
         <Route path="track-order" element={<TrackOrder />} />
+
+        <Route path="about" element={<About />} />
+        <Route path="contact" element={<Contact />} />
 
         <Route path="register" element={<Register />} />
         <Route path="login" element={<Login />} />

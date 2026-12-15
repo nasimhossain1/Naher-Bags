@@ -136,25 +136,48 @@ function Footer() {
           </h3>
 
           <ul className="space-y-4 text-sm text-gray-400">
+
+            {/* Location */}
             <li className="flex items-start gap-3">
               <MapPin size={18} className="mt-0.5 shrink-0 text-brand-gold" />
               <span>Bangladesh</span>
             </li>
 
+            {/* Phone */}
             <li className="flex items-start gap-3">
               <Phone size={18} className="mt-0.5 shrink-0 text-brand-gold" />
-              <span className="break-all">+880 1XXXXXXXXX</span>
+              <a
+                href="tel:+8801330467802"
+                className="break-all transition hover:text-brand-gold"
+              >
+                01330467802
+              </a>
             </li>
 
+            {/* Email */}
             <li className="flex items-start gap-3">
               <Mail size={18} className="mt-0.5 shrink-0 text-brand-gold" />
-              <span className="break-all">support@naherbags.com</span>
+              <a
+                href="mailto:support@naherbags.com"
+                className="break-all transition hover:text-brand-gold"
+              >
+                support@naherbags.com
+              </a>
             </li>
 
+            {/* WhatsApp */}
             <li className="flex items-start gap-3">
               <MessageCircle size={18} className="mt-0.5 shrink-0 text-brand-gold" />
-              <span>WhatsApp Support</span>
+              <a
+                href="https://wa.me/8801330467802"
+                target="_blank"
+                rel="noreferrer"
+                className="transition hover:text-brand-gold"
+              >
+                WhatsApp Support
+              </a>
             </li>
+
           </ul>
         </div>
       </div>
