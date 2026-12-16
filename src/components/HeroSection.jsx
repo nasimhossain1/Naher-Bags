@@ -27,15 +27,18 @@ function HeroSection() {
           <div className="mt-7 flex flex-col gap-3 sm:mt-9 sm:flex-row sm:flex-wrap sm:gap-4">
             <Link
               to="/shop"
-              className="inline-flex w-full items-center justify-center gap-3 bg-brand-black px-7 py-4 text-sm font-semibold text-white transition hover:bg-brand-gold sm:w-auto sm:px-8"
+              className="group inline-flex w-full items-center justify-center gap-3 rounded-md border border-brand-gold bg-brand-gold px-16 py-5 text-sm font-bold tracking-wider text-brand-black shadow-md transition-all duration-300 hover:-translate-y-1 hover:border-yellow-400 hover:bg-yellow-400 hover:text-black hover:shadow-xl sm:w-auto"
             >
               SHOP NOW
-              <ArrowRight size={17} />
+              <ArrowRight
+                size={18}
+                className="transition-transform duration-300 group-hover:translate-x-1"
+              />
             </Link>
 
             <a
               href="#categories"
-              className="inline-flex w-full items-center justify-center border border-brand-black px-7 py-4 text-sm font-semibold transition hover:bg-brand-black hover:text-white sm:w-auto sm:px-8"
+              className="inline-flex w-full items-center justify-center rounded-md border-2 border-brand-black bg-white px-16 py-5 text-sm font-bold tracking-wider text-brand-black transition-all duration-300 hover:-translate-y-1 hover:border-yellow-400 hover:bg-yellow-400 hover:text-black hover:shadow-lg sm:w-auto"
             >
               EXPLORE
             </a>
@@ -43,16 +46,14 @@ function HeroSection() {
         </div>
 
         {/* Hero Image */}
-        <div className="relative mx-auto w-full max-w-lg md:max-w-none">
-          <div className="absolute -right-2 -top-2 h-full w-full border border-brand-gold sm:-right-5 sm:-top-5 md:-right-7 md:-top-7" />
-
+        <div className="relative mx-auto w-full max-w-lg border border-brand-gold p-3 md:max-w-none">
           <img
-            src="https://images.unsplash.com/photo-1584917865442-de89df76afd3?w=1000&q=85"
+            src="https://cdn.shopify.com/s/files/1/0373/9909/files/carl-friedrik-shopify-variant-ashby-black.jpg?v=1709311482"
             alt="Elegant fashion handbag"
-            className="relative h-[280px] w-full object-cover sm:h-[390px] md:h-[470px]"
+            className="h-[280px] w-full object-cover sm:h-[390px] md:h-[470px]"
           />
 
-          <div className="absolute bottom-3 left-3 bg-white px-4 py-3 shadow-lg sm:bottom-5 sm:left-5 sm:px-5 sm:py-4">
+          <div className="absolute bottom-6 left-6 bg-white px-4 py-3 shadow-lg sm:bottom-8 sm:left-8 sm:px-5 sm:py-4">
             <p className="text-[10px] tracking-widest text-brand-gold sm:text-xs">
               NEW COLLECTION
             </p>

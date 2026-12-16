@@ -5,7 +5,7 @@ import { Link } from 'react-router-dom'
 const categories = [
   {
     name: 'Ladies Bags',
-    image: 'photo-1584917865442-de89df76afd3',
+    image: 'https://d1a66n3120ol3x.cloudfront.net/landing/tools/product-photos-without-photographer/hero-dd11941a-8f98-43f2-a073-8a3f114df261.jpg',
     description: 'Elegant bags for every occasion',
   },
   {
@@ -15,12 +15,12 @@ const categories = [
   },
   {
     name: 'Travel Bags',
-    image: 'photo-1553062407-1e7e640cc6c0',
+    image: 'photo-1511301813671-6283d5fba583',
     description: 'Your perfect travel companion',
   },
   {
     name: 'Office Bags',
-    image: 'photo-1553062407-7b4c4f1a0c6d',
+    image: 'photo-1787675315614-dbec146cbb9a',
     description: 'Professional and timeless',
   },
 ]
@@ -55,7 +55,11 @@ function CategorySection() {
           >
             <div className="overflow-hidden bg-brand-cream">
               <img
-                src={`https://images.unsplash.com/${category.image}?w=600&q=85`}
+                src={
+                  category.image.startsWith('https://')
+                    ? category.image
+                    : `https://images.unsplash.com/${category.image}?auto=format&fit=crop&w=600&q=85`
+                }
                 alt={category.name}
                 loading="lazy"
                 className="h-40 w-full object-cover transition duration-700 group-hover:scale-110 sm:h-52 md:h-72"
