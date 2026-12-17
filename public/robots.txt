@@ -1,0 +1,5 @@
+
+User-agent: *
+Allow: /
+
+Sitemap: https://naher-bags.netlify.app/sitemap.xml

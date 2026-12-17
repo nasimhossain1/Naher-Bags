@@ -1,5 +1,5 @@
 
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { updateProfile } from 'firebase/auth'
 import {
@@ -70,19 +70,17 @@ function Dashboard() {
   const [orders, setOrders] = useState([])
   const [ordersLoading, setOrdersLoading] = useState(false)
 
-  const [profileName, setProfileName] = useState('')
   const [editName, setEditName] = useState('')
   const [isEditing, setIsEditing] = useState(false)
   const [savingProfile, setSavingProfile] = useState(false)
 
-  useEffect(() => {
-    if (user) {
-      setProfileName(user.displayName || '')
-      setEditName(user.displayName || '')
-    }
-  }, [user])
+  const profileName = user?.displayName || ''
 
-  const fetchOrders = async () => {
+  useEffect(() => {
+    setEditName(profileName)
+  }, [profileName])
+
+  const fetchOrders = useCallback(async (isActive = () => true) => {
     if (!user) return
 
     setOrdersLoading(true)
@@ -94,6 +92,8 @@ function Dashboard() {
       )
 
       const snapshot = await getDocs(ordersQuery)
+
+      if (!isActive()) return
 
       const orderList = snapshot.docs.map((document) => ({
         id: document.id,
@@ -114,18 +114,28 @@ function Dashboard() {
 
       setOrders(orderList)
     } catch (error) {
-      console.error('Orders loading error:', error)
-      toast.error('Could not load your orders.')
+      if (isActive()) {
+        console.error('Orders loading error:', error)
+        toast.error('Could not load your orders.')
+      }
     } finally {
-      setOrdersLoading(false)
-    }
-  }
-
-  useEffect(() => {
-    if (user) {
-      fetchOrders()
+      if (isActive()) {
+        setOrdersLoading(false)
+      }
     }
   }, [user])
+
+  useEffect(() => {
+    let active = true
+
+    if (user) {
+      fetchOrders(() => active)
+    }
+
+    return () => {
+      active = false
+    }
+  }, [user, fetchOrders])
 
   const handleSaveProfile = async () => {
     const newName = editName.trim()
@@ -156,7 +166,6 @@ function Dashboard() {
         displayName: newName,
       })
 
-      setProfileName(newName)
       setEditName(newName)
       setIsEditing(false)
 
@@ -178,7 +187,7 @@ function Dashboard() {
     try {
       await logout()
       navigate('/login')
-    } catch (error) {
+    } catch {
       toast.error('Logout failed. Please try again.')
     }
   }
@@ -207,7 +216,6 @@ function Dashboard() {
     <section className="min-h-screen overflow-x-hidden bg-brand-cream px-3 py-7 sm:px-5 sm:py-10 lg:px-6 lg:py-12">
       <div className="container-width">
 
-        {/* Dashboard Heading */}
         <div className="mb-6 sm:mb-8">
           <p className="text-xs font-medium uppercase tracking-[3px] text-brand-gold sm:text-sm">
             My Account
@@ -224,7 +232,6 @@ function Dashboard() {
 
         <div className="grid grid-cols-1 gap-4 sm:gap-6 lg:grid-cols-4 lg:gap-7">
 
-          {/* Sidebar */}
           <aside className="h-fit min-w-0 bg-white p-4 shadow-sm sm:p-5">
             <div className="mb-4 flex items-center gap-3 border-b border-gray-100 pb-4 sm:mb-6 sm:block sm:pb-5">
 
@@ -243,7 +250,6 @@ function Dashboard() {
               </div>
             </div>
 
-            {/* Navigation */}
             <nav className="grid grid-cols-3 gap-2 sm:grid-cols-1 sm:space-y-2">
               {menuItems.map((item) => {
                 const Icon = item.icon
@@ -252,6 +258,7 @@ function Dashboard() {
                   <button
                     key={item.id}
                     onClick={() => setActiveTab(item.id)}
+                    aria-pressed={activeTab === item.id}
                     className={`flex min-w-0 flex-col items-center justify-center gap-2 rounded-lg px-2 py-3 text-center text-[11px] font-medium transition sm:flex-row sm:justify-start sm:gap-3 sm:px-4 sm:py-3 sm:text-left sm:text-sm ${
                       activeTab === item.id
                         ? 'bg-brand-black text-white'
@@ -265,7 +272,6 @@ function Dashboard() {
               })}
             </nav>
 
-            {/* Logout */}
             <button
               onClick={handleLogout}
               className="mt-4 flex w-full items-center justify-center gap-2 border-t border-gray-100 px-2 pt-4 text-xs font-medium text-red-600 transition hover:text-red-700 sm:mt-6 sm:justify-start sm:gap-3 sm:px-4 sm:pt-5 sm:text-sm"
@@ -275,10 +281,8 @@ function Dashboard() {
             </button>
           </aside>
 
-          {/* Dashboard Content */}
           <div className="min-h-[400px] min-w-0 bg-white p-4 shadow-sm sm:p-6 lg:col-span-3 lg:p-8">
 
-            {/* Profile */}
             {activeTab === 'profile' && (
               <div>
                 <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
@@ -308,7 +312,6 @@ function Dashboard() {
 
                 <div className="mt-6 space-y-5 sm:mt-8 sm:space-y-6">
 
-                  {/* Full Name */}
                   <div className="flex min-w-0 items-start gap-3 border-b border-gray-100 pb-4 sm:gap-4 sm:pb-5">
                     <UserRound className="shrink-0 text-brand-gold" size={22} />
 
@@ -334,7 +337,6 @@ function Dashboard() {
                     </div>
                   </div>
 
-                  {/* Email */}
                   <div className="flex min-w-0 items-start gap-3 border-b border-gray-100 pb-4 sm:gap-4 sm:pb-5">
                     <Mail className="shrink-0 text-brand-gold" size={22} />
 
@@ -349,7 +351,6 @@ function Dashboard() {
                     </div>
                   </div>
 
-                  {/* Account Provider */}
                   <div className="flex min-w-0 items-start gap-3 border-b border-gray-100 pb-4 sm:gap-4 sm:pb-5">
                     <UserRound className="shrink-0 text-brand-gold" size={22} />
 
@@ -364,7 +365,6 @@ function Dashboard() {
                     </div>
                   </div>
 
-                  {/* User ID */}
                   <div className="min-w-0">
                     <p className="text-xs text-gray-400">
                       User ID
@@ -375,7 +375,6 @@ function Dashboard() {
                     </p>
                   </div>
 
-                  {/* Save and Cancel */}
                   {isEditing && (
                     <div className="flex flex-col gap-3 border-t border-gray-100 pt-5 sm:flex-row">
                       <button
@@ -402,7 +401,6 @@ function Dashboard() {
               </div>
             )}
 
-            {/* Orders */}
             {activeTab === 'orders' && (
               <div>
                 <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
@@ -417,7 +415,7 @@ function Dashboard() {
                   </div>
 
                   <button
-                    onClick={fetchOrders}
+                    onClick={() => fetchOrders()}
                     disabled={ordersLoading}
                     className="flex w-full items-center justify-center gap-2 border border-gray-200 px-4 py-2.5 text-xs font-medium text-gray-600 transition hover:border-brand-gold hover:text-brand-gold disabled:opacity-50 sm:w-auto sm:text-sm"
                   >
@@ -429,7 +427,6 @@ function Dashboard() {
                   </button>
                 </div>
 
-                {/* Order Summary */}
                 <div className="mt-5 grid grid-cols-2 gap-3 sm:mt-6 sm:gap-4">
                   <div className="min-w-0 bg-brand-cream p-3 sm:p-4">
                     <Package size={21} className="text-brand-gold" />
@@ -456,7 +453,6 @@ function Dashboard() {
                   </div>
                 </div>
 
-                {/* Loading */}
                 {ordersLoading ? (
                   <div className="py-16 text-center">
                     <RefreshCw
@@ -475,7 +471,6 @@ function Dashboard() {
                         key={order.id}
                         className="min-w-0 border border-gray-200"
                       >
-                        {/* Order Header */}
                         <div className="flex flex-col gap-3 bg-gray-50 p-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:p-4">
                           <div className="min-w-0">
                             <p className="text-[10px] text-gray-400 sm:text-xs">
@@ -501,7 +496,6 @@ function Dashboard() {
                         </div>
 
                         <div className="p-3 sm:p-5">
-                          {/* Date */}
                           <div className="flex items-start gap-2 text-xs text-gray-500 sm:text-sm">
                             <CalendarDays
                               size={17}
@@ -513,7 +507,6 @@ function Dashboard() {
                             </span>
                           </div>
 
-                          {/* Products */}
                           <div className="mt-4 sm:mt-5">
                             <h3 className="mb-3 text-xs font-semibold text-brand-black sm:text-sm">
                               Ordered Products
@@ -529,6 +522,8 @@ function Dashboard() {
                                     <img
                                       src={product.image}
                                       alt={product.name || 'Product'}
+                                      loading="lazy"
+                                      decoding="async"
                                       className="h-14 w-14 shrink-0 object-cover sm:h-16 sm:w-16"
                                     />
                                   ) : (
@@ -558,7 +553,6 @@ function Dashboard() {
                             </div>
                           </div>
 
-                          {/* Delivery Information */}
                           <div className="mt-4 space-y-2 border-t border-gray-100 pt-4 text-xs sm:text-sm">
                             <div className="flex items-center justify-between gap-2">
                               <span className="text-gray-500">
@@ -592,7 +586,6 @@ function Dashboard() {
                             </div>
                           </div>
 
-                          {/* Payment Method */}
                           <div className="mt-4 flex flex-col gap-2 border-t border-gray-100 pt-3 text-[10px] text-gray-500 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:text-xs">
                             <span>
                               Payment: {order.paymentMethod || 'Cash on Delivery'}
@@ -635,7 +628,6 @@ function Dashboard() {
               </div>
             )}
 
-            {/* Wishlist */}
             {activeTab === 'wishlist' && (
               <div>
                 <h2 className="text-lg font-bold text-brand-black sm:text-xl">

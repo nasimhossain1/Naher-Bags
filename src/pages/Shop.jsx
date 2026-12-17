@@ -26,10 +26,10 @@ function Shop() {
   const [sortBy, setSortBy] = useState('featured')
 
   useEffect(() => {
+    let active = true
+
     const fetchProducts = async () => {
       try {
-        setLoading(true)
-
         const snapshot = await getDocs(collection(db, 'products'))
 
         const productList = snapshot.docs.map((item) => ({
@@ -37,16 +37,27 @@ function Shop() {
           ...item.data(),
         }))
 
-        setProducts(productList)
+        if (active) {
+          setProducts(productList)
+        }
       } catch (error) {
         console.error('Shop products loading error:', error)
-        toast.error('Could not load products.')
+
+        if (active) {
+          toast.error('Could not load products.')
+        }
       } finally {
-        setLoading(false)
+        if (active) {
+          setLoading(false)
+        }
       }
     }
 
     fetchProducts()
+
+    return () => {
+      active = false
+    }
   }, [])
 
   const categories = useMemo(() => {
@@ -148,6 +159,7 @@ function Shop() {
           <input
             type="text"
             placeholder="Search your favourite bag..."
+            aria-label="Search products"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             className="w-full border border-gray-200 py-3 pl-10 pr-3 text-sm outline-none transition focus:border-brand-gold sm:pl-12 sm:pr-4"
@@ -161,6 +173,7 @@ function Shop() {
           />
 
           <select
+            aria-label="Sort products"
             value={sortBy}
             onChange={(e) => setSortBy(e.target.value)}
             className="w-full border border-gray-200 bg-white px-3 py-3 text-xs outline-none focus:border-brand-gold sm:w-auto sm:px-4 sm:text-sm"
@@ -179,6 +192,8 @@ function Shop() {
         {categories.map((category) => (
           <button
             key={category}
+            type="button"
+            aria-pressed={selectedCategory === category}
             onClick={() => setSelectedCategory(category)}
             className={`border px-3 py-2 text-xs transition sm:px-5 sm:text-sm ${
               selectedCategory === category
@@ -204,7 +219,7 @@ function Shop() {
 
       {/* Loading */}
       {loading ? (
-        <div className="py-20 text-center text-sm text-gray-500">
+        <div className="py-20 text-center text-sm text-gray-500" aria-live="polite">
           Loading products...
         </div>
       ) : filteredProducts.length > 0 ? (
@@ -212,29 +227,30 @@ function Shop() {
         /* Product Grid */
         <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-3 xl:grid-cols-4">
 
-          {filteredProducts.map((product) => {
+          {filteredProducts.map((product, index) => {
             const inStock = Number(product.stock || 0) > 0
 
             return (
-              <div
+              <article
                 key={product.id}
-                onClick={() => navigate(`/product/${product.id}`)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') {
-                    navigate(`/product/${product.id}`)
-                  }
-                }}
-                role="button"
-                tabIndex={0}
-                className="group cursor-pointer overflow-hidden border border-gray-100 bg-white transition hover:-translate-y-1 hover:shadow-lg"
+                className="group overflow-hidden border border-gray-100 bg-white transition hover:-translate-y-1 hover:shadow-lg"
               >
 
                 {/* Product Image */}
-                <div className="relative h-40 overflow-hidden bg-brand-cream sm:h-60 lg:h-64 xl:h-72">
+                <button
+                  type="button"
+                  onClick={() => navigate(`/product/${product.id}`)}
+                  aria-label={`View ${product.name}`}
+                  className="relative block h-40 w-full overflow-hidden bg-brand-cream text-left sm:h-60 lg:h-64 xl:h-72"
+                >
                   <img
                     src={optimizeImage(product.image, 600)}
-                    alt={product.name}
-                    loading="lazy"
+                    alt={product.name || 'Naher Bags product'}
+                    width="600"
+                    height="720"
+                    loading={index === 0 ? 'eager' : 'lazy'}
+                    fetchPriority={index === 0 ? 'high' : 'auto'}
+                    decoding="async"
                     className={`h-full w-full object-cover transition duration-500 group-hover:scale-105 ${
                       !inStock ? 'opacity-60' : ''
                     }`}
@@ -252,7 +268,6 @@ function Shop() {
                     </span>
                   )}
 
-                  {/* Stock Status */}
                   <span
                     className={`absolute bottom-2 left-2 rounded-full px-2 py-1 text-[9px] font-semibold sm:bottom-3 sm:left-3 sm:px-3 sm:text-xs ${
                       inStock
@@ -262,7 +277,7 @@ function Shop() {
                   >
                     {inStock ? 'In Stock' : 'Out of Stock'}
                   </span>
-                </div>
+                </button>
 
                 {/* Product Information */}
                 <div className="p-2.5 sm:p-4">
@@ -271,9 +286,13 @@ function Shop() {
                     {product.category}
                   </p>
 
-                  <h3 className="mt-1.5 truncate text-xs font-semibold text-brand-black sm:mt-2 sm:text-base">
+                  <button
+                    type="button"
+                    onClick={() => navigate(`/product/${product.id}`)}
+                    className="mt-1.5 block w-full truncate text-left text-xs font-semibold text-brand-black hover:text-brand-gold sm:mt-2 sm:text-base"
+                  >
                     {product.name}
-                  </h3>
+                  </button>
 
                   <div className="mt-1.5 flex items-center gap-1 sm:mt-2">
                     <Star
@@ -299,6 +318,7 @@ function Shop() {
                   </div>
 
                   <button
+                    type="button"
                     onClick={(e) => handleAddToCart(e, product)}
                     disabled={!inStock}
                     className="mt-3 flex w-full items-center justify-center gap-1.5 bg-brand-black px-2 py-2.5 text-[10px] font-semibold text-white transition hover:bg-brand-gold disabled:cursor-not-allowed disabled:bg-gray-400 sm:mt-4 sm:gap-2 sm:px-4 sm:py-3 sm:text-sm"
@@ -309,7 +329,7 @@ function Shop() {
                   </button>
                 </div>
 
-              </div>
+              </article>
             )
           })}
 
@@ -332,6 +352,7 @@ function Shop() {
           </p>
 
           <button
+            type="button"
             onClick={() => {
               setSearchTerm('')
               setSelectedCategory('All')
