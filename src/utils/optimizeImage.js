@@ -1,5 +1,5 @@
 
-export function optimizeImage(url) {
+export function optimizeImage(url, width = 600) {
   if (!url || typeof url !== 'string') {
     return url
   }
@@ -9,10 +9,15 @@ export function optimizeImage(url) {
     return url
   }
 
-  // Avoid adding transformations more than once
-  if (/\/upload\/[^/]*(f_auto|q_auto)/.test(url)) {
-    return url
-  }
+  // Remove existing Cloudinary transformations
+  const cleanUrl = url.replace(
+    /\/upload\/[^/]+\//,
+    '/upload/'
+  )
 
-  return url.replace('/upload/', '/upload/f_auto,q_auto/')
+  // Add optimized format, quality and width
+  return cleanUrl.replace(
+    '/upload/',
+    `/upload/f_auto,q_auto,w_${width}/`
+  )
 }

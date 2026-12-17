@@ -137,7 +137,7 @@ function ProductDetails() {
         {/* Product Image */}
         <div className="relative h-[320px] overflow-hidden bg-brand-cream sm:h-[450px] md:sticky md:top-24 md:h-[480px]">
           <img
-            src={optimizeImage(product.image)}
+            src={optimizeImage(product.image, 1200)}
             alt={product.name}
             className={`h-full w-full object-cover transition ${
               !inStock ? 'opacity-60' : ''
