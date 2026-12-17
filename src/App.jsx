@@ -1,4 +1,5 @@
 
+import { lazy, Suspense, useState } from 'react'
 import { Routes, Route, Outlet, NavLink } from 'react-router-dom'
 import {
   Truck,
@@ -10,8 +11,8 @@ import {
   Store,
   Menu,
   X,
+  LoaderCircle,
 } from 'lucide-react'
-import { useState } from 'react'
 
 import AnnouncementBar from './components/AnnouncementBar'
 import Navbar from './components/Navbar'
@@ -24,24 +25,43 @@ import Newsletter from './components/Newsletter'
 import Footer from './components/Footer'
 import WhatsAppButton from './components/WhatsAppButton'
 
-import Shop from './pages/Shop'
-import ProductDetails from './pages/ProductDetails'
-import Cart from './pages/Cart'
-import Checkout from './pages/Checkout'
-import OrderSuccess from './pages/OrderSuccess'
-import Register from './pages/Register'
-import Login from './pages/Login'
-import ForgotPassword from './pages/ForgotPassword'
-import Dashboard from './pages/Dashboard'
-import TrackOrder from './pages/TrackOrder'
-import About from './pages/About'
-import Contact from './pages/Contact'
-
-// Admin Pages
-import AdminDashboard from './admin/pages/AdminDashboard'
-import AdminProducts from './admin/pages/AdminProducts'
-import AdminOrders from './admin/pages/AdminOrders'
 import AdminRoute from './admin/AdminRoute'
+
+// Customer Pages - Lazy Loading
+const Shop = lazy(() => import('./pages/Shop'))
+const ProductDetails = lazy(() => import('./pages/ProductDetails'))
+const Cart = lazy(() => import('./pages/Cart'))
+const Checkout = lazy(() => import('./pages/Checkout'))
+const OrderSuccess = lazy(() => import('./pages/OrderSuccess'))
+const Register = lazy(() => import('./pages/Register'))
+const Login = lazy(() => import('./pages/Login'))
+const ForgotPassword = lazy(() => import('./pages/ForgotPassword'))
+const Dashboard = lazy(() => import('./pages/Dashboard'))
+const TrackOrder = lazy(() => import('./pages/TrackOrder'))
+const About = lazy(() => import('./pages/About'))
+const Contact = lazy(() => import('./pages/Contact'))
+
+// Admin Pages - Lazy Loading
+const AdminDashboard = lazy(() => import('./admin/pages/AdminDashboard'))
+const AdminProducts = lazy(() => import('./admin/pages/AdminProducts'))
+const AdminOrders = lazy(() => import('./admin/pages/AdminOrders'))
+
+// Loading Screen
+function PageLoader() {
+  return (
+    <div className="flex min-h-[50vh] items-center justify-center">
+      <div className="flex flex-col items-center gap-3">
+        <LoaderCircle
+          size={34}
+          className="animate-spin text-brand-gold"
+        />
+        <p className="text-sm text-gray-500">
+          Loading...
+        </p>
+      </div>
+    </div>
+  )
+}
 
 // Home Page
 function Home() {
@@ -55,7 +75,6 @@ function Home() {
 
           <div className="flex items-center justify-center gap-3">
             <Truck className="shrink-0 text-brand-gold" size={27} />
-
             <div>
               <p className="text-sm font-semibold">Fast Delivery</p>
               <p className="text-xs text-gray-500">
@@ -66,7 +85,6 @@ function Home() {
 
           <div className="flex items-center justify-center gap-3">
             <ShieldCheck className="shrink-0 text-brand-gold" size={27} />
-
             <div>
               <p className="text-sm font-semibold">Quality Products</p>
               <p className="text-xs text-gray-500">
@@ -77,7 +95,6 @@ function Home() {
 
           <div className="flex items-center justify-center gap-3">
             <RefreshCw className="shrink-0 text-brand-gold" size={27} />
-
             <div>
               <p className="text-sm font-semibold">Easy Support</p>
               <p className="text-xs text-gray-500">
@@ -106,7 +123,9 @@ function Layout() {
       <Navbar />
 
       <main>
-        <Outlet />
+        <Suspense fallback={<PageLoader />}>
+          <Outlet />
+        </Suspense>
       </main>
 
       <Footer />
@@ -143,10 +162,8 @@ function AdminLayout() {
 
       {/* Mobile Header */}
       <header className="sticky top-0 z-40 flex items-center justify-between bg-[#171717] p-3 text-white shadow-md sm:p-4 md:hidden">
-
         <div className="flex items-center gap-2">
           <Store size={23} className="text-[#B89B72]" />
-
           <span className="text-base font-bold">
             Naher Bags Admin
           </span>
@@ -161,7 +178,6 @@ function AdminLayout() {
         >
           {menuOpen ? <X size={23} /> : <Menu size={23} />}
         </button>
-
       </header>
 
       {/* Mobile Menu Background */}
@@ -196,34 +212,26 @@ function AdminLayout() {
 
         {/* Desktop Brand */}
         <div className="hidden border-b border-white/10 p-6 md:block">
-
           <div className="flex items-center gap-3">
-
             <Store size={28} className="text-[#B89B72]" />
-
             <div>
               <h2 className="text-lg font-bold">
                 Naher Bags
               </h2>
-
               <p className="text-xs text-gray-400">
                 Admin Panel
               </p>
             </div>
-
           </div>
-
         </div>
 
         {/* Navigation */}
         <div className="p-4">
-
           <p className="mb-3 px-3 text-xs font-semibold uppercase tracking-wider text-gray-500">
             Main Menu
           </p>
 
           <nav className="space-y-2">
-
             {menuItems.map((item) => {
               const Icon = item.icon
 
@@ -246,31 +254,26 @@ function AdminLayout() {
                 </NavLink>
               )
             })}
-
           </nav>
-
         </div>
 
         {/* Sidebar Footer */}
         <div className="mt-4 border-t border-white/10 p-5 md:mt-6">
-
           <p className="text-xs text-gray-500">
             NAHER BAGS
           </p>
-
           <p className="mt-1 text-sm text-gray-300">
             Carry Your Style.
           </p>
-
         </div>
 
       </aside>
 
       {/* Admin Main Content */}
       <main className="min-h-screen min-w-0 flex-1 overflow-x-hidden">
-
-        <Outlet />
-
+        <Suspense fallback={<PageLoader />}>
+          <Outlet />
+        </Suspense>
       </main>
 
     </div>
@@ -284,7 +287,6 @@ function App() {
 
       {/* Customer Website */}
       <Route path="/" element={<Layout />}>
-
         <Route index element={<Home />} />
 
         <Route path="shop" element={<Shop />} />
@@ -304,22 +306,15 @@ function App() {
         <Route path="forgot-password" element={<ForgotPassword />} />
 
         <Route path="dashboard" element={<Dashboard />} />
-
       </Route>
 
       {/* Protected Admin Panel */}
       <Route element={<AdminRoute />}>
-
         <Route path="/admin" element={<AdminLayout />}>
-
           <Route index element={<AdminDashboard />} />
-
           <Route path="products" element={<AdminProducts />} />
-
           <Route path="orders" element={<AdminOrders />} />
-
         </Route>
-
       </Route>
 
     </Routes>
