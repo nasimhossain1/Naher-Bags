@@ -7,6 +7,7 @@ import toast from 'react-hot-toast'
 
 import { db } from '../firebase/firebase.config'
 import { useCart } from '../context/CartContext'
+import { optimizeImage } from '../utils/optimizeImage'
 
 function ProductSection() {
   const [products, setProducts] = useState([])
@@ -106,7 +107,7 @@ function ProductSection() {
 
                 <Link to={`/product/${product.id}`}>
                   <img
-                    src={product.image}
+                    src={optimizeImage(product.image)}
                     alt={product.name}
                     loading="lazy"
                     className="h-40 w-full object-cover transition duration-700 group-hover:scale-105 sm:h-60 md:h-80"

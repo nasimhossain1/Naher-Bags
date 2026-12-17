@@ -15,6 +15,7 @@ import toast from 'react-hot-toast'
 
 import { db } from '../firebase/firebase.config'
 import { useCart } from '../context/CartContext'
+import { optimizeImage } from '../utils/optimizeImage'
 
 function ProductDetails() {
   const { id } = useParams()
@@ -136,7 +137,7 @@ function ProductDetails() {
         {/* Product Image */}
         <div className="relative h-[320px] overflow-hidden bg-brand-cream sm:h-[450px] md:sticky md:top-24 md:h-[480px]">
           <img
-            src={product.image}
+            src={optimizeImage(product.image)}
             alt={product.name}
             className={`h-full w-full object-cover transition ${
               !inStock ? 'opacity-60' : ''

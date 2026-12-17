@@ -12,6 +12,7 @@ import toast from 'react-hot-toast'
 
 import { db } from '../firebase/firebase.config'
 import { useCart } from '../context/CartContext'
+import { optimizeImage } from '../utils/optimizeImage'
 
 function Shop() {
   const navigate = useNavigate()
@@ -231,7 +232,7 @@ function Shop() {
                 {/* Product Image */}
                 <div className="relative h-40 overflow-hidden bg-brand-cream sm:h-60 lg:h-64 xl:h-72">
                   <img
-                    src={product.image}
+                    src={optimizeImage(product.image)}
                     alt={product.name}
                     loading="lazy"
                     className={`h-full w-full object-cover transition duration-500 group-hover:scale-105 ${
