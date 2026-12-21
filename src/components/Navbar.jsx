@@ -78,21 +78,25 @@ function Navbar() {
             {mobileMenuOpen ? <X size={24} /> : <Menu size={24} />}
           </button>
 
-          {/* Naher Bags Logo */}
+          {/* Naher Bags Logo and Brand Name */}
           <Link
             to="/"
             onClick={closeMobileMenu}
-            className="flex shrink-0 items-center"
+            className="flex shrink-0 items-center gap-2 sm:gap-3"
             aria-label="Naher Bags Home"
           >
             <img
               src="/naher-bags-logo.jpg"
-              alt="Naher Bags - Carry Your Style"
-              className="h-[68px] w-[68px] object-contain sm:h-[76px] sm:w-[76px]"
-              width="76"
-              height="76"
+              alt="Naher Bags Logo"
+              className="h-[60px] w-[60px] object-contain sm:h-[72px] sm:w-[72px]"
+              width="72"
+              height="72"
               fetchPriority="high"
             />
+
+            <span className="whitespace-nowrap text-base font-bold tracking-wide text-brand-black sm:text-xl">
+              NAHER BAGS
+            </span>
           </Link>
 
           {/* Desktop Navigation */}
