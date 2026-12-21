@@ -65,7 +65,7 @@ function Navbar() {
       <div className="container-width">
 
         {/* Main Navbar */}
-        <div className="flex min-h-[72px] items-center justify-between gap-2 sm:min-h-[80px] sm:gap-4">
+        <div className="flex min-h-[76px] items-center justify-between gap-2 sm:min-h-[84px] sm:gap-4">
 
           {/* Mobile Menu Button */}
           <button
@@ -78,19 +78,21 @@ function Navbar() {
             {mobileMenuOpen ? <X size={24} /> : <Menu size={24} />}
           </button>
 
-          {/* Logo */}
+          {/* Naher Bags Logo */}
           <Link
             to="/"
             onClick={closeMobileMenu}
-            className="shrink-0"
+            className="flex shrink-0 items-center"
+            aria-label="Naher Bags Home"
           >
-            <h1 className="whitespace-nowrap text-xl font-bold tracking-[2px] text-brand-black sm:text-2xl sm:tracking-[3px]">
-              NAHER <span className="text-brand-gold">BAGS</span>
-            </h1>
-
-            <p className="mt-1 text-center text-[8px] tracking-[3px] text-gray-500 sm:text-[9px] sm:tracking-[4px]">
-              CARRY YOUR STYLE
-            </p>
+            <img
+              src="/naher-bags-logo.jpg"
+              alt="Naher Bags - Carry Your Style"
+              className="h-[68px] w-[68px] object-contain sm:h-[76px] sm:w-[76px]"
+              width="76"
+              height="76"
+              fetchPriority="high"
+            />
           </Link>
 
           {/* Desktop Navigation */}
