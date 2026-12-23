@@ -1,5 +1,5 @@
 
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import {
   ShoppingBag,
@@ -9,8 +9,16 @@ import {
   Minus,
   Plus,
   ArrowLeft,
+  Check,
 } from 'lucide-react'
-import { doc, getDoc } from 'firebase/firestore'
+import {
+  collection,
+  doc,
+  getDoc,
+  getDocs,
+  query,
+  where,
+} from 'firebase/firestore'
 import toast from 'react-hot-toast'
 
 import { db } from '../firebase/firebase.config'
@@ -23,72 +31,113 @@ function ProductDetails() {
   const { addToCart } = useCart()
 
   const [product, setProduct] = useState(null)
+  const [variants, setVariants] = useState([])
   const [quantity, setQuantity] = useState(1)
+  const [selectedImage, setSelectedImage] = useState(0)
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
+    let active = true
+
     const fetchProduct = async () => {
       try {
         setLoading(true)
+        setProduct(null)
+        setVariants([])
+        setQuantity(1)
+        setSelectedImage(0)
 
         const productRef = doc(db, 'products', id)
         const productSnapshot = await getDoc(productRef)
 
-        if (productSnapshot.exists()) {
-          setProduct({
-            id: productSnapshot.id,
-            ...productSnapshot.data(),
-          })
+        if (!productSnapshot.exists()) {
+          if (active) setProduct(null)
+          return
+        }
+
+        const currentProduct = {
+          id: productSnapshot.id,
+          ...productSnapshot.data(),
+        }
+
+        if (!active) return
+
+        setProduct(currentProduct)
+
+        // Load other colors belonging to the same product group.
+        if (currentProduct.variantGroupId) {
+          const variantsQuery = query(
+            collection(db, 'products'),
+            where(
+              'variantGroupId',
+              '==',
+              currentProduct.variantGroupId
+            )
+          )
+
+          const variantsSnapshot = await getDocs(variantsQuery)
+
+          if (!active) return
+
+          const relatedVariants = variantsSnapshot.docs.map((item) => ({
+            id: item.id,
+            ...item.data(),
+          }))
+
+          setVariants(relatedVariants)
         } else {
-          setProduct(null)
+          setVariants([currentProduct])
         }
       } catch (error) {
         console.error('Product details loading error:', error)
-        toast.error('Could not load product details.')
-        setProduct(null)
+
+        if (active) {
+          toast.error('Could not load product details.')
+          setProduct(null)
+        }
       } finally {
-        setLoading(false)
+        if (active) setLoading(false)
       }
     }
 
     fetchProduct()
+
+    return () => {
+      active = false
+    }
   }, [id])
 
-  if (loading) {
-    return (
-      <div className="container-width py-20 text-center sm:py-24">
-        <p className="text-sm text-gray-500">
-          Loading product details...
-        </p>
-      </div>
-    )
-  }
+  const productImages = useMemo(() => {
+    if (!product) return []
 
-  if (!product) {
-    return (
-      <div className="container-width py-20 text-center sm:py-24">
-        <h2 className="text-xl font-bold sm:text-2xl">
-          Product Not Found
-        </h2>
+    const images = Array.isArray(product.images)
+      ? product.images
+      : []
 
-        <button
-          onClick={() => navigate('/shop')}
-          className="mt-5 bg-brand-black px-6 py-3 text-sm text-white transition hover:bg-brand-gold"
-        >
-          Back to Shop
-        </button>
-      </div>
-    )
-  }
+    return [...new Set(
+      [product.image, ...images].filter(
+        (image) => typeof image === 'string' && image.trim()
+      )
+    )]
+  }, [product])
 
-  const price = Number(product.price || 0)
-  const oldPrice = Number(product.oldPrice || 0)
-  const stock = Math.max(0, Number(product.stock) || 0)
+  const price = Number(product?.price || 0)
+  const oldPrice = Number(product?.oldPrice || 0)
+  const stock = Math.max(0, Number(product?.stock) || 0)
   const inStock = stock > 0
 
   const discount = oldPrice > price
     ? Math.round(((oldPrice - price) / oldPrice) * 100)
     : 0
+
+  const handleVariantSelect = (variant) => {
+    if (!variant || variant.id === id) return
+
+    setQuantity(1)
+    setSelectedImage(0)
+
+    navigate(`/product/${variant.id}`)
+  }
 
   const handleAddToCart = () => {
     if (!inStock) {
@@ -120,6 +169,35 @@ function ProductDetails() {
     navigate('/cart')
   }
 
+  if (loading) {
+    return (
+      <div className="container-width py-20 text-center sm:py-24">
+        <p className="text-sm text-gray-500">
+          Loading product details...
+        </p>
+      </div>
+    )
+  }
+
+  if (!product) {
+    return (
+      <div className="container-width py-20 text-center sm:py-24">
+        <h2 className="text-xl font-bold sm:text-2xl">
+          Product Not Found
+        </h2>
+
+        <button
+          onClick={() => navigate('/shop')}
+          className="mt-5 bg-brand-black px-6 py-3 text-sm text-white transition hover:bg-brand-gold"
+        >
+          Back to Shop
+        </button>
+      </div>
+    )
+  }
+
+  const mainImage = productImages[selectedImage] || product.image
+
   return (
     <section className="container-width py-6 sm:py-10 md:py-12">
 
@@ -134,31 +212,70 @@ function ProductDetails() {
 
       <div className="grid grid-cols-1 gap-7 sm:gap-10 md:grid-cols-2">
 
-        {/* Product Image */}
-        <div className="relative h-[320px] overflow-hidden bg-brand-cream sm:h-[450px] md:sticky md:top-24 md:h-[480px]">
-          <img
-            src={optimizeImage(product.image, 1200)}
-            alt={product.name}
-            className={`h-full w-full object-cover transition ${
-              !inStock ? 'opacity-60' : ''
-            }`}
-          />
+        {/* Product Gallery */}
+        <div className="min-w-0 md:sticky md:top-24 md:self-start">
 
-          <span
-            className={`absolute left-3 top-3 px-3 py-2 text-xs font-semibold sm:left-4 sm:top-4 sm:px-4 sm:text-sm ${
-              inStock
-                ? 'bg-green-100 text-green-700'
-                : 'bg-red-100 text-red-700'
-            }`}
-          >
-            {inStock ? 'In Stock' : 'Out of Stock'}
-          </span>
+          <div className="relative h-[320px] overflow-hidden bg-brand-cream sm:h-[450px] md:h-[480px]">
 
-          {discount > 0 && (
-            <span className="absolute right-3 top-3 bg-red-500 px-3 py-2 text-xs font-semibold text-white sm:right-4 sm:top-4 sm:text-sm">
-              {discount}% OFF
+            {mainImage && (
+              <img
+                key={mainImage}
+                src={optimizeImage(mainImage, 1200)}
+                alt={`${product.name} - Image ${selectedImage + 1}`}
+                className={`h-full w-full object-cover transition ${
+                  !inStock ? 'opacity-60' : ''
+                }`}
+              />
+            )}
+
+            <span
+              className={`absolute left-3 top-3 px-3 py-2 text-xs font-semibold sm:left-4 sm:top-4 sm:px-4 sm:text-sm ${
+                inStock
+                  ? 'bg-green-100 text-green-700'
+                  : 'bg-red-100 text-red-700'
+              }`}
+            >
+              {inStock ? 'In Stock' : 'Out of Stock'}
             </span>
+
+            {discount > 0 && (
+              <span className="absolute right-3 top-3 bg-red-500 px-3 py-2 text-xs font-semibold text-white sm:right-4 sm:top-4 sm:text-sm">
+                {discount}% OFF
+              </span>
+            )}
+          </div>
+
+          {/* Gallery Thumbnails */}
+          {productImages.length > 1 && (
+            <div className="mt-3 flex gap-2 overflow-x-auto pb-2">
+              {productImages.map((image, index) => (
+                <button
+                  key={`${image}-${index}`}
+                  type="button"
+                  onClick={() => setSelectedImage(index)}
+                  aria-label={`View product image ${index + 1}`}
+                  className={`relative h-20 w-20 shrink-0 overflow-hidden border-2 transition sm:h-24 sm:w-24 ${
+                    selectedImage === index
+                      ? 'border-brand-gold'
+                      : 'border-transparent hover:border-gray-300'
+                  }`}
+                >
+                  <img
+                    src={optimizeImage(image, 200)}
+                    alt={`${product.name} view ${index + 1}`}
+                    className="h-full w-full object-cover"
+                  />
+
+                  {selectedImage === index && (
+                    <span className="absolute bottom-1 right-1 flex h-5 w-5 items-center justify-center rounded-full bg-brand-gold text-white">
+                      <Check size={12} />
+                    </span>
+                  )}
+                </button>
+              ))}
+            </div>
           )}
+
         </div>
 
         {/* Product Information */}
@@ -211,8 +328,78 @@ function ProductDetails() {
 
           {/* Description */}
           <p className="mt-5 text-sm leading-7 text-gray-600 sm:mt-6">
-            {product.description || 'Discover the quality and style of this Naher Bags product.'}
+            {product.description ||
+              'Discover the quality and style of this Naher Bags product.'}
           </p>
+
+          {/* Color Variants */}
+          {variants.length > 1 && (
+            <div className="mt-6 border-t border-gray-100 pt-5">
+
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-sm font-semibold">
+                  Available Colors
+                </p>
+
+                <span className="text-xs text-gray-500">
+                  {product.color || 'Selected Color'}
+                </span>
+              </div>
+
+              <div className="mt-3 flex flex-wrap gap-3">
+
+                {variants.map((variant) => {
+                  const isSelected = variant.id === product.id
+                  const variantImage =
+                    variant.image ||
+                    (Array.isArray(variant.images)
+                      ? variant.images[0]
+                      : '')
+
+                  return (
+                    <button
+                      key={variant.id}
+                      type="button"
+                      onClick={() => handleVariantSelect(variant)}
+                      title={variant.color || variant.name}
+                      aria-label={`Select ${variant.color || 'color'} color`}
+                      aria-pressed={isSelected}
+                      className={`group relative h-[76px] w-[76px] overflow-hidden border-2 transition sm:h-[88px] sm:w-[88px] ${
+                        isSelected
+                          ? 'border-brand-gold'
+                          : 'border-gray-200 hover:border-brand-gold'
+                      }`}
+                    >
+                      {variantImage ? (
+                        <img
+                          src={optimizeImage(variantImage, 200)}
+                          alt={variant.color || variant.name}
+                          className="h-full w-full object-cover"
+                        />
+                      ) : (
+                        <span className="flex h-full items-center justify-center bg-gray-100 text-xs text-gray-500">
+                          No image
+                        </span>
+                      )}
+
+                      {isSelected && (
+                        <span className="absolute right-1 top-1 flex h-5 w-5 items-center justify-center rounded-full bg-brand-gold text-white">
+                          <Check size={12} />
+                        </span>
+                      )}
+
+                    </button>
+                  )
+                })}
+
+              </div>
+
+              <p className="mt-2 text-xs text-gray-500">
+                Selected: {product.color || 'Not specified'}
+              </p>
+
+            </div>
+          )}
 
           {/* Product Information */}
           <div className="mt-5 space-y-3 border-y border-gray-100 py-4 text-xs sm:mt-6 sm:py-5 sm:text-sm">
