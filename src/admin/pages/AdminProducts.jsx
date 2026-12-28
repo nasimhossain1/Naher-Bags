@@ -32,6 +32,8 @@ const initialForm = {
   oldPrice: '',
   rating: '4.5',
   stock: '',
+  height: '',
+  length: '',
   image: '',
   images: [],
   variantGroupId: '',
@@ -68,7 +70,7 @@ function AdminProducts() {
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
 
-  // Cloudinary image upload states (main image + gallery images)
+  // Cloudinary image upload states
   const [imageFile, setImageFile] = useState(null)
   const [imagePreview, setImagePreview] = useState('')
   const [galleryFiles, setGalleryFiles] = useState([])
@@ -76,7 +78,10 @@ function AdminProducts() {
 
   // Clean up temporary preview URLs
   useEffect(() => {
-    const urls = [imagePreview, ...galleryPreviews].filter((url) => url.startsWith('blob:'))
+    const urls = [imagePreview, ...galleryPreviews].filter(
+      (url) => url.startsWith('blob:')
+    )
+
     return () => urls.forEach((url) => URL.revokeObjectURL(url))
   }, [imagePreview, galleryPreviews])
 
@@ -113,7 +118,7 @@ function AdminProducts() {
     }))
   }
 
-  // Select and validate product image
+  // Select and validate main product image
   const handleImageSelect = (e) => {
     const file = e.target.files?.[0]
 
@@ -195,6 +200,8 @@ function AdminProducts() {
       oldPrice: product.oldPrice ?? '',
       rating: product.rating ?? '4.5',
       stock: product.stock ?? '',
+      height: product.height ?? '',
+      length: product.length ?? '',
       image: product.image || '',
       images: Array.isArray(product.images) && product.images.length
         ? product.images
@@ -228,39 +235,61 @@ function AdminProducts() {
 
   const handleGallerySelect = (e) => {
     const selectedFiles = Array.from(e.target.files || [])
+
     if (!selectedFiles.length) return
 
-    const allowedTypes = ['image/jpeg', 'image/png', 'image/webp']
+    const allowedTypes = [
+      'image/jpeg',
+      'image/png',
+      'image/webp',
+    ]
+
     const validFiles = selectedFiles.filter((file) => {
       if (!allowedTypes.includes(file.type)) {
-        toast.error(`${file.name}: Only JPG, PNG and WebP images are allowed.`)
+        toast.error(
+          `${file.name}: Only JPG, PNG and WebP images are allowed.`
+        )
         return false
       }
+
       if (file.size > 5 * 1024 * 1024) {
-        toast.error(`${file.name}: Image must be less than 5 MB.`)
+        toast.error(
+          `${file.name}: Image must be less than 5 MB.`
+        )
         return false
       }
+
       return true
     })
 
     setGalleryFiles((previous) => [...previous, ...validFiles])
+
     setGalleryPreviews((previous) => [
       ...previous,
       ...validFiles.map((file) => URL.createObjectURL(file)),
     ])
+
     e.target.value = ''
   }
 
   const removeGalleryImage = (index) => {
-    setGalleryFiles((previous) => previous.filter((_, i) => i !== index))
-    setGalleryPreviews((previous) => previous.filter((_, i) => i !== index))
+    setGalleryFiles((previous) =>
+      previous.filter((_, i) => i !== index)
+    )
+
+    setGalleryPreviews((previous) =>
+      previous.filter((_, i) => i !== index)
+    )
   }
 
   const removeSavedGalleryImage = (url) => {
     if (url === form.image) return
+
     setForm((previous) => ({
       ...previous,
-      images: (previous.images || []).filter((imageUrl) => imageUrl !== url),
+      images: (previous.images || []).filter(
+        (imageUrl) => imageUrl !== url
+      ),
     }))
   }
 
@@ -273,11 +302,16 @@ function AdminProducts() {
       form.stock === '' ||
       (!form.image.trim() && !imageFile)
     ) {
-      toast.error('Please fill in all required fields and select an image.')
+      toast.error(
+        'Please fill in all required fields and select an image.'
+      )
       return
     }
 
-    if (Number(form.price) <= 0 || Number(form.stock) < 0) {
+    if (
+      Number(form.price) <= 0 ||
+      Number(form.stock) < 0
+    ) {
       toast.error('Enter a valid price and stock quantity.')
       return
     }
@@ -290,7 +324,10 @@ function AdminProducts() {
       return
     }
 
-    if (Number(form.rating) < 0 || Number(form.rating) > 5) {
+    if (
+      Number(form.rating) < 0 ||
+      Number(form.rating) > 5
+    ) {
       toast.error('Rating must be between 0 and 5.')
       return
     }
@@ -299,9 +336,12 @@ function AdminProducts() {
       setSaving(true)
 
       let imageUrl = form.image.trim()
-      let existingImages = Array.isArray(form.images) ? [...form.images] : []
 
-      // Upload a new main image only if one was selected
+      const existingImages = Array.isArray(form.images)
+        ? [...form.images]
+        : []
+
+      // Upload a new main image
       if (imageFile) {
         toast.loading('Uploading image to Cloudinary...', {
           id: 'cloudinary-upload',
@@ -314,16 +354,25 @@ function AdminProducts() {
         })
       }
 
-      // Upload all newly selected gallery images
+      // Upload new gallery images
       const uploadedGalleryImages = []
-      for (let index = 0; index < galleryFiles.length; index += 1) {
-        toast.loading(`Uploading gallery image ${index + 1}/${galleryFiles.length}...`, {
-          id: 'cloudinary-gallery-upload',
-        })
-        uploadedGalleryImages.push(await uploadImageToCloudinary(galleryFiles[index]))
+
+      for (
+        let index = 0;
+        index < galleryFiles.length;
+        index += 1
+      ) {
+        toast.loading(
+          `Uploading gallery image ${index + 1}/${galleryFiles.length}...`,
+          { id: 'cloudinary-gallery-upload' }
+        )
+
+        uploadedGalleryImages.push(
+          await uploadImageToCloudinary(galleryFiles[index])
+        )
       }
 
-      // Keep the main image first and avoid duplicate URLs
+      // Main image first, without duplicate URLs
       const allImages = [...new Set([
         imageUrl,
         ...existingImages,
@@ -337,6 +386,11 @@ function AdminProducts() {
         oldPrice: Number(form.oldPrice || 0),
         rating: Number(form.rating || 4.5),
         stock: Number(form.stock),
+
+        // Height and Length accept any text, including cm and inch
+        height: form.height.trim(),
+        length: form.length.trim(),
+
         image: imageUrl,
         images: allImages,
         variantGroupId: form.variantGroupId.trim(),
@@ -396,7 +450,9 @@ function AdminProducts() {
       await deleteDoc(doc(db, 'products', productId))
 
       setProducts((previous) =>
-        previous.filter((product) => product.firestoreId !== productId)
+        previous.filter(
+          (product) => product.firestoreId !== productId
+        )
       )
 
       toast.success('Product deleted successfully!')
@@ -410,8 +466,11 @@ function AdminProducts() {
     'w-full min-w-0 rounded-lg border border-gray-200 p-3 text-sm outline-none transition focus:border-[#B89B72]'
 
   const displayedImage = imagePreview || form.image
+
   const savedGalleryImages = Array.isArray(form.images)
-    ? form.images.filter((url) => url && url !== form.image)
+    ? form.images.filter(
+        (url) => url && url !== form.image
+      )
     : []
 
   return (
@@ -587,6 +646,37 @@ function AdminProducts() {
                   />
                 </div>
 
+                {/* Bag Dimensions */}
+                <div>
+                  <label className="mb-2 block text-xs font-semibold sm:text-sm">
+                    Height
+                  </label>
+
+                  <input
+                    type="text"
+                    name="height"
+                    value={form.height}
+                    onChange={handleChange}
+                    placeholder="e.g. 10 cm or 10 inch"
+                    className={inputClass}
+                  />
+                </div>
+
+                <div>
+                  <label className="mb-2 block text-xs font-semibold sm:text-sm">
+                    Length
+                  </label>
+
+                  <input
+                    type="text"
+                    name="length"
+                    value={form.length}
+                    onChange={handleChange}
+                    placeholder="e.g. 12 cm or 12 inch"
+                    className={inputClass}
+                  />
+                </div>
+
                 {/* Cloudinary Image Upload */}
                 <div className="sm:col-span-2">
 
@@ -639,10 +729,18 @@ function AdminProducts() {
                         handleChange(e)
                         setImageFile(null)
                         setImagePreview('')
+
                         setForm((previous) => ({
                           ...previous,
                           images: e.target.value.trim()
-                            ? [e.target.value.trim(), ...(previous.images || []).filter((url) => url !== previous.image && url !== e.target.value.trim())]
+                            ? [
+                                e.target.value.trim(),
+                                ...(previous.images || []).filter(
+                                  (url) =>
+                                    url !== previous.image &&
+                                    url !== e.target.value.trim()
+                                ),
+                              ]
                             : [],
                         }))
                       }}
@@ -670,76 +768,102 @@ function AdminProducts() {
 
                 </div>
 
-                  {/* Additional Product Gallery Images */}
-                  <div className="mt-6 rounded-xl border border-gray-200 p-4">
-                    <label className="mb-2 block text-xs font-semibold sm:text-sm">
-                      Additional Product Photos
-                    </label>
-                    <p className="mb-3 text-xs text-gray-500">
-                      Add side, back, inside and close-up photos. You can select multiple images.
-                    </p>
-                    <label className="flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-gray-300 bg-gray-50 px-4 py-6 text-center transition hover:border-[#B89B72] hover:bg-[#F5F0E8]">
-                      <ImagePlus size={30} className="mb-2 text-[#B89B72]" />
-                      <span className="text-sm font-semibold text-gray-700">
-                        Choose Multiple Photos
-                      </span>
-                      <span className="mt-1 text-xs text-gray-500">
-                        JPG, PNG or WebP · Maximum 5 MB each
-                      </span>
-                      <input
-                        type="file"
-                        accept="image/jpeg,image/png,image/webp"
-                        multiple
-                        onChange={handleGallerySelect}
-                        className="hidden"
-                      />
-                    </label>
+                {/* Additional Product Gallery Images */}
+                <div className="mt-6 rounded-xl border border-gray-200 p-4 sm:col-span-2">
 
-                    {(savedGalleryImages.length > 0 || galleryPreviews.length > 0) && (
-                      <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
-                        {savedGalleryImages.map((url, index) => (
-                          <div key={`saved-${url}-${index}`} className="relative min-w-0">
-                            <img
-                              src={url}
-                              alt={`Saved product view ${index + 1}`}
-                              className="h-24 w-full rounded-lg border object-cover"
-                            />
-                            <button
-                              type="button"
-                              onClick={() => removeSavedGalleryImage(url)}
-                              className="absolute right-1 top-1 rounded-full bg-red-600 p-1 text-white"
-                              aria-label={`Remove saved gallery photo ${index + 1}`}
-                            >
-                              <X size={13} />
-                            </button>
-                            <p className="mt-1 truncate text-[11px] text-gray-500">
-                              Saved photo {index + 1}
-                            </p>
-                          </div>
-                        ))}
-                        {galleryPreviews.map((url, index) => (
-                          <div key={`new-${url}`} className="relative min-w-0">
-                            <img
-                              src={url}
-                              alt={`New gallery photo ${index + 1}`}
-                              className="h-24 w-full rounded-lg border object-cover"
-                            />
-                            <button
-                              type="button"
-                              onClick={() => removeGalleryImage(index)}
-                              className="absolute right-1 top-1 rounded-full bg-red-600 p-1 text-white"
-                              aria-label={`Remove gallery photo ${index + 1}`}
-                            >
-                              <X size={13} />
-                            </button>
-                            <p className="mt-1 truncate text-[11px] text-green-700">
-                              New photo {index + 1}
-                            </p>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </div>
+                  <label className="mb-2 block text-xs font-semibold sm:text-sm">
+                    Additional Product Photos
+                  </label>
+
+                  <p className="mb-3 text-xs text-gray-500">
+                    Add side, back, inside and close-up photos. You can select multiple images.
+                  </p>
+
+                  <label className="flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-gray-300 bg-gray-50 px-4 py-6 text-center transition hover:border-[#B89B72] hover:bg-[#F5F0E8]">
+
+                    <ImagePlus
+                      size={30}
+                      className="mb-2 text-[#B89B72]"
+                    />
+
+                    <span className="text-sm font-semibold text-gray-700">
+                      Choose Multiple Photos
+                    </span>
+
+                    <span className="mt-1 text-xs text-gray-500">
+                      JPG, PNG or WebP · Maximum 5 MB each
+                    </span>
+
+                    <input
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp"
+                      multiple
+                      onChange={handleGallerySelect}
+                      className="hidden"
+                    />
+
+                  </label>
+
+                  {(savedGalleryImages.length > 0 ||
+                    galleryPreviews.length > 0) && (
+                    <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+
+                      {savedGalleryImages.map((url, index) => (
+                        <div
+                          key={`saved-${url}-${index}`}
+                          className="relative min-w-0"
+                        >
+                          <img
+                            src={url}
+                            alt={`Saved product view ${index + 1}`}
+                            className="h-24 w-full rounded-lg border object-cover"
+                          />
+
+                          <button
+                            type="button"
+                            onClick={() => removeSavedGalleryImage(url)}
+                            className="absolute right-1 top-1 rounded-full bg-red-600 p-1 text-white"
+                            aria-label={`Remove saved gallery photo ${index + 1}`}
+                          >
+                            <X size={13} />
+                          </button>
+
+                          <p className="mt-1 truncate text-[11px] text-gray-500">
+                            Saved photo {index + 1}
+                          </p>
+                        </div>
+                      ))}
+
+                      {galleryPreviews.map((url, index) => (
+                        <div
+                          key={`new-${url}`}
+                          className="relative min-w-0"
+                        >
+                          <img
+                            src={url}
+                            alt={`New gallery photo ${index + 1}`}
+                            className="h-24 w-full rounded-lg border object-cover"
+                          />
+
+                          <button
+                            type="button"
+                            onClick={() => removeGalleryImage(index)}
+                            className="absolute right-1 top-1 rounded-full bg-red-600 p-1 text-white"
+                            aria-label={`Remove gallery photo ${index + 1}`}
+                          >
+                            <X size={13} />
+                          </button>
+
+                          <p className="mt-1 truncate text-[11px] text-green-700">
+                            New photo {index + 1}
+                          </p>
+                        </div>
+                      ))}
+
+                    </div>
+                  )}
+
+                </div>
 
                 <div>
                   <label className="mb-2 block text-xs font-semibold sm:text-sm">
@@ -759,6 +883,7 @@ function AdminProducts() {
                   <label className="mb-2 block text-xs font-semibold sm:text-sm">
                     Variant Group ID
                   </label>
+
                   <input
                     name="variantGroupId"
                     value={form.variantGroupId}
@@ -766,6 +891,7 @@ function AdminProducts() {
                     placeholder="e.g. DIOR-001 (same for all colors)"
                     className={inputClass}
                   />
+
                   <p className="mt-1 text-[11px] text-gray-500">
                     Use the same ID for the same bag in different colors. Leave blank for a single-color product.
                   </p>

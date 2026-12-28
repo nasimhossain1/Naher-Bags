@@ -412,6 +412,16 @@ function ProductDetails() {
               <strong>Material:</strong> {product.material || 'Not specified'}
             </p>
 
+            <p>
+              <strong>Height:</strong>{' '}
+              {product.height || 'Not specified'}
+            </p>
+
+            <p>
+              <strong>Length:</strong>{' '}
+              {product.length || 'Not specified'}
+            </p>
+
             <div className="flex flex-wrap items-center gap-2">
               <strong>Availability:</strong>
 
